@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Strict schema validator for /stats/visitors creation (must start at 1, never 0)
+    function isValidVisitorCounterCreate(data) {
+      return data.keys().hasAll(['count', 'updatedAt'])
+        && data.keys().hasOnly(['count', 'updatedAt'])
+        && data.count is int
+        && data.count == 1
+        && data.updatedAt == request.time;
+    }
+
+    // Strict schema & monotonic +1 invariant validator for /stats/visitors updates
+    function isValidVisitorCounterUpdate(data, prev) {
+      return data.keys().hasAll(['count', 'updatedAt'])
+        && data.keys().hasOnly(['count', 'updatedAt'])
+        && data.diff(prev).affectedKeys().hasOnly(['count', 'updatedAt'])
+        && data.count is int
+        && prev.count is int
+        && data.count == prev.count + 1
+        && data.updatedAt == request.time;
+    }
+
+    // Public real-time visitor counter document (/stats/visitors)
+    match /stats/{counterId} {
+      allow get: if isValidId(counterId) && counterId == 'visitors';
+      allow list: if false;
+      allow create: if isValidId(counterId) && counterId == 'visitors' && isValidVisitorCounterCreate(incoming());
+      allow update: if isValidId(counterId) && counterId == 'visitors' && isValidVisitorCounterUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+  }
+}

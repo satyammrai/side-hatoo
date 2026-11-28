@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "VisitorCounter": {
+      "title": "VisitorCounter",
+      "description": "Real-time global visitor counter for Safar Beats that increments monotonically starting at 1 and never resets to zero.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Strictly positive monotonically increasing visitor count (1, 2, 3, 4...)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest recorded visit."
+        }
+      },
+      "required": ["count", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/stats/{counterId}": {
+      "schema": { "$ref": "#/entities/VisitorCounter" },
+      "description": "Stores the global real-time visitor counter document at /stats/visitors."
+    }
+  }
+}

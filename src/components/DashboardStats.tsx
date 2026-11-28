@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Users } from 'lucide-react';
 import { VehicleCategory } from '../types';
 import { audioEngine } from '../services/audioEngine';
+import { subscribeAndTrackVisitors } from '../services/visitorCounter';
 
 interface DashboardStatsProps {
   activeCategory: VehicleCategory;
@@ -30,46 +32,36 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   const [paceTier, setPaceTier] = useState<PaceTier>('IDLE');
   const [bassBands, setBassBands] = useState<[number, number, number, number]>([0.1, 0.1, 0.1, 0.1]);
 
-  // Live external visitor counter state (freevisitorcounters.com)
-  const [counterImgSrc, setCounterImgSrc] = useState<string | null>(null);
-  const [counterLoadFailed, setCounterLoadFailed] = useState<boolean>(false);
-  const hasRegisteredVisitRef = useRef<boolean>(false);
+  // Real-time Firestore live visitor counter state (starts at 1+, never resets to 0)
+  const [visitorCount, setVisitorCount] = useState<number | null>(null);
+  const [isCounterLive, setIsCounterLive] = useState<boolean>(false);
+  const hasSubscribedRef = useRef<boolean>(false);
 
   // Smooth speedometer spring physics state
   const currentSpeedRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const lastUiCommitRef = useRef<number>(0);
 
-  // Register visit via freevisitorcounters auth script first, then render the live counter badge
+  // Connect to our own Cloud Firestore `/stats/visitors` real-time stream + atomic +1 increment
   useEffect(() => {
-    if (hasRegisteredVisitRef.current || typeof document === 'undefined') return;
-    hasRegisteredVisitRef.current = true;
+    if (hasSubscribedRef.current) return;
+    hasSubscribedRef.current = true;
 
-    const cacheBust = Date.now();
-    const renderUrl = `https://www.freevisitorcounters.com/en/counter/render/1716618/t/5?cb=${cacheBust}`;
-
-    const script = document.createElement('script');
-    script.type = 'text/javascript';
-    script.async = true;
-    script.src =
-      'https://www.freevisitorcounters.com/auth.php?id=2cccd2145d44d098c2e97ef187b5f50df5d91c97';
-
-    const showCounterImage = () => {
-      setCounterImgSrc(renderUrl);
-    };
-
-    script.onload = showCounterImage;
-    script.onerror = showCounterImage;
-
-    // Fallback in case script event is delayed
-    const fallbackTimer = window.setTimeout(showCounterImage, 1200);
-    document.body.appendChild(script);
+    const unsubscribe = subscribeAndTrackVisitors(
+      (count, isLive) => {
+        setVisitorCount((prev) => Math.max(1, prev ?? 1, count));
+        setIsCounterLive(isLive);
+      },
+      (err) => {
+        console.error('Realtime visitor counter error:', err);
+        setVisitorCount((prev) => Math.max(1, prev ?? 1));
+        setIsCounterLive(false);
+      }
+    );
 
     return () => {
-      window.clearTimeout(fallbackTimer);
-      if (script.parentNode) {
-        script.parentNode.removeChild(script);
-      }
+      unsubscribe();
+      hasSubscribedRef.current = false;
     };
   }, []);
 
@@ -89,16 +81,13 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
         const shapedBass = Math.pow(telemetry.bass, 0.92);
 
         if (telemetry.bass < 0.28) {
-          // Low bass -> SLOW
           targetSpeed = 22 + (telemetry.bass / 0.28) * 26 + ambientContribution * 0.4;
           nextTier = 'SLOW';
         } else if (telemetry.bass < 0.58) {
-          // Moderate bass -> MEDIUM
           const ratio = (telemetry.bass - 0.28) / 0.3;
           targetSpeed = 49 + ratio * 35 + ambientContribution * 0.6;
           nextTier = 'MEDIUM';
         } else {
-          // Heavy bass -> FAST surge
           const ratio = Math.min(1, (shapedBass - 0.52) / 0.48);
           targetSpeed = 85 + ratio * (maxSpeed - 85) + ambientContribution * 0.5;
           nextTier = 'FAST';
@@ -121,7 +110,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
         lastUiCommitRef.current = timestamp;
         const rounded = Math.round(currentSpeedRef.current);
         const speedRatio = Math.min(1, Math.max(0, currentSpeedRef.current / maxSpeed));
-        // Semi-gauge sweeps from -82deg (0 km/h) to +82deg (maxSpeed)
         const angle = -82 + speedRatio * 164;
 
         setDisplaySpeed(rounded);
@@ -161,7 +149,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   }, [isPlaying, ambientVolume, isAmbienceActive, maxSpeed]);
 
   const progressArcRatio = Math.min(1, Math.max(0, displaySpeed / maxSpeed));
-  // Semi-circle path length for r=18 (pi * 18 ≈ 56.55)
   const arcLength = 56.55;
   const dashOffset = arcLength * (1 - progressArcRatio);
 
@@ -264,41 +251,21 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
           </div>
         </div>
 
-        {/* Right: Live Visitor Counter (freevisitorcounters.com) */}
-        <div className="flex items-center gap-2 shrink-0">
-          <a
-            href="https://www.acadoo.de/leistungen/ghostwriter-bachelorarbeit/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden md:inline text-[9px] text-stone-500/75 hover:text-stone-300 transition-colors whitespace-nowrap"
-          >
-            Bachelorarbeit schreiben lassen
-          </a>
-
-          <a
-            href="https://www.freevisitorcounters.com/en/home/stats/id/1716618"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Live Visitor Counter"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-black/55 px-2 py-1 border border-amber-500/25 hover:border-amber-400/50 transition-colors"
-          >
-            <span className="font-mono text-[9px] sm:text-[10px] text-stone-400 uppercase tracking-wider whitespace-nowrap">
-              Visits
-            </span>
-            {counterImgSrc && !counterLoadFailed ? (
-              <img
-                src={counterImgSrc}
-                alt="Live Visitor Counter"
-                referrerPolicy="no-referrer"
-                onError={() => setCounterLoadFailed(true)}
-                className="counterimg h-4 sm:h-[18px] w-auto object-contain rounded-sm"
-              />
-            ) : (
-              <span className="font-mono text-[10px] text-amber-300 font-bold tabular-nums">
-                LIVE
-              </span>
-            )}
-          </a>
+        {/* Right: Real-Time Firestore Live Visitor Counter (no 3rd-party scripts) */}
+        <div
+          className="inline-flex items-center gap-2 rounded-lg bg-black/55 px-2.5 py-1 border border-amber-500/25 shrink-0"
+          title="Real-time visitor count synced with Cloud Firestore"
+        >
+          {isCounterLive && (
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          )}
+          <Users className="w-3 h-3 text-amber-400 shrink-0" />
+          <span className="font-mono text-[10px] text-stone-400 uppercase tracking-wider whitespace-nowrap hidden min-[380px]:inline">
+            Visits
+          </span>
+          <span className="font-mono text-xs sm:text-sm font-extrabold text-amber-300 tabular-nums leading-none">
+            {visitorCount !== null ? visitorCount.toLocaleString() : '1'}
+          </span>
         </div>
       </div>
     </div>
