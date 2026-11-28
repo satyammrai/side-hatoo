@@ -319,14 +319,14 @@ export default function App() {
                 aria-hidden="true"
                 className="w-full h-full object-cover scale-125 blur-2xl opacity-65 brightness-75"
               />
-              <div className="absolute inset-0 flex items-center justify-center pb-14 sm:pb-0">
+              <div className="absolute inset-0 flex items-center justify-center pb-14 sm:pb-0 overflow-hidden">
                 <video
                   src="/assets/aistudio/road_5b022dc9.mp4"
                   autoPlay
                   loop
                   muted
                   playsInline
-                  className="w-full h-auto max-h-full object-contain [mask-image:linear-gradient(to_bottom,transparent_0%,black_12%,black_88%,transparent_100%)]"
+                  className="w-full h-auto max-h-full object-contain scale-[1.65] origin-[45%_50%] [mask-image:linear-gradient(to_bottom,transparent_0%,black_12%,black_88%,transparent_100%)]"
                 />
               </div>
             </div>
