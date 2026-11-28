@@ -106,6 +106,16 @@ export class AudioEngine {
         this.audioElement = new Audio();
         this.audioElement.preload = 'auto';
 
+        this.audioElement.onloadedmetadata = () => {
+          if (this.audioElement) {
+            const dur = Math.floor(this.audioElement.duration || this.duration);
+            if (!isNaN(dur) && dur > 0) {
+              this.duration = dur;
+              this.onTimeUpdate?.(this.currentTime, this.duration);
+            }
+          }
+        };
+
         this.audioElement.ontimeupdate = () => {
           if (this.audioElement) {
             this.currentTime = Math.floor(this.audioElement.currentTime);

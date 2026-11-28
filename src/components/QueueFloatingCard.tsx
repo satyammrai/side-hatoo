@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Play, Pause, Share2, Volume2 } from 'lucide-react';
+import { X, Play, Share2, Shuffle } from 'lucide-react';
 import { Playlist, Track, VehicleCategory } from '../types';
 
 interface QueueFloatingCardProps {
@@ -13,6 +13,7 @@ interface QueueFloatingCardProps {
   isPlaying: boolean;
   onPlayTrack: (track: Track) => void;
   onTogglePlay: () => void;
+  onMoodSwing: () => void;
   onOpenShare: () => void;
   activeCategory: VehicleCategory;
 }
@@ -28,6 +29,7 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
   isPlaying,
   onPlayTrack,
   onTogglePlay,
+  onMoodSwing,
   onOpenShare,
   activeCategory,
 }) => {
@@ -37,24 +39,14 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
 
   const isBusOrCar = activeCategory === 'bus' || activeCategory === 'car';
   const currentCategoryPlaylists = isBusOrCar
-    ? playlists.filter((p) => p.category === 'bus')
+    ? playlists.filter((p) => p.category === 'bus' || p.category === 'car')
     : playlists.filter((p) => p.category === 'bike');
-  const currentCategoryTracks = isBusOrCar
-    ? tracks.filter((t) => t.category === 'bus')
-    : tracks.filter((t) => t.category === 'bike');
 
-  const playlistTracks = currentCategoryTracks.filter(
+  const playlistTracks = tracks.filter(
     (t) => t.playlistId === activePlaylistId
   );
-  const rawTracks =
-    playlistTracks.length > 0 ? playlistTracks : currentCategoryTracks;
-
-  // In Bus & Car, the flagship road track is pinned at #1
-  const displayTracks = isBusOrCar
-    ? rawTracks.some((t) => t.id === 'flagship-truck-radio')
-      ? rawTracks
-      : rawTracks
-    : rawTracks;
+  // All mystery cassettes are available across Bus, Car, and Bike modes
+  const displayTracks = playlistTracks.length > 0 ? playlistTracks : tracks;
 
   return (
     <div
@@ -183,14 +175,22 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
         {/* Bottom Bar */}
         <div className="pt-3 border-t border-stone-800 flex items-center justify-between gap-2">
           <button
+            onClick={onMoodSwing}
+            className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/45 flex items-center gap-1.5 text-xs font-bold text-amber-300 transition-colors cursor-pointer"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            <span>Mood Swing</span>
+          </button>
+
+          <button
             onClick={() => {
               onClose();
               onOpenShare();
             }}
-            className="min-h-[40px] flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+            className="min-h-[40px] flex items-center gap-2 text-xs font-bold text-stone-300 hover:text-amber-300 transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Share the bus (busdriver.wtf)</span>
+            <span className="hidden sm:inline">Share Ticket</span>
           </button>
 
           <span className="hidden md:inline text-[10px] text-stone-500 font-mono">

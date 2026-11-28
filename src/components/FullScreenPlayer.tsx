@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minimize2, Play, Pause, SkipBack, SkipForward, Volume2, Radio, Compass, Repeat } from 'lucide-react';
+import { Minimize2, Play, Pause, SkipBack, Shuffle, Radio } from 'lucide-react';
 import { Track, UserRoleMode, VehicleCategory, VehicleWorldConfig } from '../types';
 
 interface FullScreenPlayerProps {
@@ -236,9 +236,11 @@ export const FullScreenPlayer: React.FC<FullScreenPlayerProps> = ({
 
           <button
             onClick={onNext}
-            className="p-3 text-stone-300 hover:text-white transition-colors cursor-pointer"
+            title="Random Mood Swing · Play Next"
+            className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-2 transition-all hover:scale-105 active:scale-95 cursor-pointer"
           >
-            <SkipForward className="w-7 h-7 fill-current" />
+            <Shuffle className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span>Mood Swing</span>
           </button>
         </div>
       </div>

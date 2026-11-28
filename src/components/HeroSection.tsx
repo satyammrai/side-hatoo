@@ -3,17 +3,14 @@ import {
   Play,
   Pause,
   SkipBack,
-  SkipForward,
+  Shuffle,
   Volume2,
   VolumeX,
   ListMusic,
-  Share2,
   Coffee,
-  Radio,
   ChevronDown,
   Eye,
   EyeOff,
-  Maximize2,
   Instagram,
 } from 'lucide-react';
 import { Track, UserRoleMode, VehicleCategory, VehicleWorldConfig } from '../types';
@@ -77,6 +74,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [internalHornHonking, setInternalHornHonking] = useState(false);
   const [activeHornNum, setActiveHornNum] = useState<1 | 2>(lastHornNumber);
   const [chaiMessage, setChaiMessage] = useState<string | null>(null);
+  const [moodMessage, setMoodMessage] = useState<string | null>(null);
 
   // Active vibration state combining prop and local click
   const activeHonk = isHornHonking || internalHornHonking;
@@ -114,6 +112,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     setTimeout(() => setChaiMessage(null), 3000);
   };
 
+  const handleMoodSwingClick = () => {
+    onNext();
+    setMoodMessage('🎲 Mood Swing · Random Mystery Cassette Playing!');
+    setTimeout(() => setMoodMessage(null), 2600);
+  };
+
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const remainingSecs = Math.floor(secs % 60);
@@ -143,7 +147,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         Contains Top Navigation, Grand Headline "बस ड्राइवर", Horn & Chai Buttons
         As the user scrolls down, this scrolls up and out of view, revealing the empty video view!
       */}
-      <section className="min-h-[100dvh] flex flex-col justify-between relative z-10 px-4 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-32 sm:pb-32">
+      <section className="min-h-[100dvh] flex flex-col justify-between relative z-10 px-4 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-28 sm:pb-32">
         {/* TOP BAR */}
         <div>
           <header className="w-full flex items-center justify-between gap-2 sm:gap-4">
@@ -339,16 +343,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </h1>
 
           {/* Center Road Subtitle: ALL NIGHT ON NH 48 */}
-          <div className="text-[10px] sm:text-xs font-bold text-stone-300 tracking-[0.18em] sm:tracking-[0.2em] uppercase font-mono mt-2 mb-4">
+          <div className="text-[10px] sm:text-xs font-bold text-stone-300 tracking-[0.18em] sm:tracking-[0.2em] uppercase font-mono mt-1.5 mb-3 sm:mb-4">
             ALL NIGHT ON NH 48
           </div>
 
-          {/* The Two Prominent Interactive Action Buttons */}
-          <div className="flex flex-col min-[460px]:flex-row flex-wrap items-center justify-center gap-3 sm:gap-5 mt-2 w-full sm:w-auto">
+          {/* Interactive Action Buttons: Horn, Chai & Random Mood Swing */}
+          <div className="flex flex-col min-[460px]:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-4 mt-1 w-full sm:w-auto">
             {/* Button 1: HORN OK PLEASE (Plays Horn 1 & Horn 2 one by one) */}
             <button
               onClick={handleHornClick}
-              className={`group w-full max-w-[280px] min-[460px]:w-auto min-h-[52px] flex items-center justify-center gap-3 px-6 sm:px-8 py-2.5 sm:py-3 rounded-full transition-all duration-150 cursor-pointer shadow-2xl border ${
+              className={`group w-full max-w-[270px] min-[460px]:w-auto min-h-[48px] sm:min-h-[52px] flex items-center justify-center gap-3 px-6 sm:px-8 py-2 sm:py-3 rounded-full transition-all duration-150 cursor-pointer shadow-2xl border ${
                 activeHonk
                   ? 'bg-amber-500 text-stone-950 scale-105 border-amber-300 shadow-amber-500/50 ring-4 ring-amber-400/40'
                   : 'bg-[#18110b]/95 hover:bg-[#251810] text-stone-100 hover:text-white border-amber-900/60 ring-1 ring-white/10'
@@ -379,23 +383,33 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             {/* Button 2: Chai for the driver */}
             <button
               onClick={handleChaiClick}
-              className="w-full max-w-[280px] min-[460px]:w-auto min-h-[52px] flex items-center justify-center gap-2.5 px-6 sm:px-8 py-3 rounded-full text-sm sm:text-base font-extrabold bg-[#f59e0b] hover:bg-[#fbbf24] text-stone-950 shadow-2xl transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer border border-amber-300"
+              className="w-full max-w-[270px] min-[460px]:w-auto min-h-[46px] sm:min-h-[52px] flex items-center justify-center gap-2.5 px-6 sm:px-8 py-2.5 sm:py-3 rounded-full text-sm sm:text-base font-extrabold bg-[#f59e0b] hover:bg-[#fbbf24] text-stone-950 shadow-2xl transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer border border-amber-300"
             >
               <Coffee className="w-5 h-5 fill-black text-black shrink-0" />
               <span className="font-display font-extrabold tracking-tight whitespace-nowrap">Chai for the driver</span>
             </button>
+
+            {/* Button 3: Random Mood Swing */}
+            <button
+              onClick={handleMoodSwingClick}
+              title="Play Random Next Mystery Cassette (N)"
+              className="w-full max-w-[270px] min-[460px]:w-auto min-h-[46px] sm:min-h-[52px] flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-extrabold bg-[#1c130d]/95 hover:bg-[#2a1b12] text-amber-300 hover:text-amber-200 border border-amber-500/45 shadow-2xl transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer ring-1 ring-white/10"
+            >
+              <Shuffle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-display font-extrabold tracking-tight whitespace-nowrap">Mood Swing</span>
+            </button>
           </div>
 
-          {/* Fun Chai / Energy Toast */}
-          {chaiMessage && (
-            <div className="mt-3 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-md text-amber-300 text-xs font-bold border border-amber-500/40 shadow-xl animate-bounce">
-              {chaiMessage}
+          {/* Fun Chai / Mood Swing Toasts */}
+          {(chaiMessage || moodMessage) && (
+            <div className="mt-2.5 px-4 py-1.5 rounded-full bg-black/80 backdrop-blur-md text-amber-300 text-xs font-bold border border-amber-500/40 shadow-xl animate-bounce">
+              {moodMessage || chaiMessage}
             </div>
           )}
           {/* Gentle scroll invitation down into the empty video view */}
           <button
             onClick={scrollToEmptyView}
-            className="mt-4 sm:mt-5 min-h-[44px] px-3 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-amber-400/90 hover:text-amber-300 transition-colors cursor-pointer group"
+            className="mt-3 sm:mt-5 min-h-[40px] px-3 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-amber-400/90 hover:text-amber-300 transition-colors cursor-pointer group"
           >
             <span>Scroll for pure empty video view</span>
             <ChevronDown className="w-4 h-4 group-hover:translate-y-1 transition-transform animate-bounce" />
@@ -448,10 +462,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <div className="flex-1 min-w-0">
                 <div className="min-w-0">
                   <span className="text-xs sm:text-sm font-bold text-white truncate block">
-                    {currentTrack?.title || 'Silsile Mulaqaton Ke'}
+                    {currentTrack?.title || 'Mystery Cassette #01'}
                   </span>
                   <span className="text-[10px] sm:text-[11px] text-stone-400 truncate block">
-                    {currentTrack?.artist || 'Alka Yagnik & Mohammad Aziz · PlKtiva'}
+                    {currentTrack?.artist || 'NH 48 Highway Radio · Mood Swing'}
                   </span>
                 </div>
 
@@ -504,13 +518,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 )}
               </button>
 
-              {/* Next */}
+              {/* Random Mood Swing (Play Random Next) */}
               <button
-                onClick={onNext}
-                title="Next / Replay (N)"
-                className="min-w-[38px] min-h-[40px] sm:min-w-[40px] flex items-center justify-center text-stone-300 hover:text-white transition-colors cursor-pointer"
+                onClick={handleMoodSwingClick}
+                title="Random Mood Swing · Play Next (N)"
+                className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3.5 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/45 text-amber-300 hover:text-amber-200 flex items-center justify-center gap-1.5 text-xs font-bold transition-all active:scale-95 cursor-pointer"
               >
-                <SkipForward className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+                <Shuffle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span className="hidden min-[380px]:inline sm:hidden">Mood</span>
+                <span className="hidden sm:inline">Mood Swing</span>
               </button>
 
               {/* Volume */}
@@ -575,6 +591,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <kbd className="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-800 text-stone-300">←</kbd>
               <kbd className="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-800 text-stone-300">→</kbd>
               <span>SEEK</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-800 text-stone-300">N</kbd>
+              <span>MOOD SWING</span>
             </span>
             <span className="flex items-center gap-1">
               <kbd className="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-800 text-stone-300">H</kbd>

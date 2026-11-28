@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { Play, Pause, Plus, Check, Music2, Clock, Sparkles } from 'lucide-react';
+import { Play, Plus, Check, Sparkles, Shuffle } from 'lucide-react';
 import { Playlist, Track, VehicleCategory } from '../types';
-
-import { FLAGSHIP_COMMON_TRACK } from '../data/musicData';
 
 interface PlaylistSectionProps {
   playlists: Playlist[];
@@ -15,6 +13,7 @@ interface PlaylistSectionProps {
   onToggleLoop: () => void;
   onPlayTrack: (track: Track) => void;
   onTogglePlay: () => void;
+  onMoodSwing: () => void;
   onAddToQueue: (track: Track) => void;
   activeCategory: VehicleCategory;
 }
@@ -30,6 +29,7 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
   onToggleLoop,
   onPlayTrack,
   onTogglePlay,
+  onMoodSwing,
   onAddToQueue,
   activeCategory,
 }) => {
@@ -38,16 +38,8 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
   const selectedPlaylist = playlists.find((p) => p.id === activePlaylistId) || playlists[0];
   const playlistTracks = tracks.filter((t) => t.playlistId === activePlaylistId);
 
-  const isBusOrCar = activeCategory === 'bus' || activeCategory === 'car';
-
-  // Bus & Car share the same playlist collection; Bike has its own distinct collection
-  const rawTracks =
-    playlistTracks.length > 0
-      ? playlistTracks
-      : tracks.filter((t) => (isBusOrCar ? t.category === 'bus' : t.category === 'bike'));
-
-  // Curated tracks for active playlist: Bus/Car or Bike
-  const displayTracks = rawTracks;
+  // All mystery highway cassettes are shared cleanly across Bus, Car, and Bike modes
+  const displayTracks = playlistTracks.length > 0 ? playlistTracks : tracks;
 
   const handleQueueClick = (track: Track, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -167,12 +159,20 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
 
             <div className="mt-5 flex flex-col min-[420px]:flex-row flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3">
               <button
+                onClick={onMoodSwing}
+                className="w-full min-[420px]:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-stone-950 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-950/50 transition-all hover:scale-102 active:scale-98 cursor-pointer text-xs sm:text-sm"
+              >
+                <Shuffle className="w-4 h-4" />
+                <span>MOOD SWING</span>
+              </button>
+
+              <button
                 onClick={() => {
                   if (displayTracks.length > 0) {
                     onPlayTrack(displayTracks[0]);
                   }
                 }}
-                className="w-full min-[420px]:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-stone-950 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-950/50 transition-all hover:scale-102 active:scale-98 cursor-pointer text-xs sm:text-sm"
+                className="w-full min-[420px]:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-amber-300 bg-amber-950/50 hover:bg-amber-900/60 border border-amber-500/40 transition-all cursor-pointer text-xs sm:text-sm"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>PLAY PLAYLIST</span>

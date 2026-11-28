@@ -24,13 +24,14 @@ export default function App() {
   // Active playlist within category
   const [activePlaylistId, setActivePlaylistId] = useState<string>('bus-driver-special');
 
-  // Currently loaded track: In all cases, ONLY this one single song
+  // Currently loaded track: Preloaded from the mystery cassette pool
   const [currentTrack, setCurrentTrack] = useState<Track | null>(FLAGSHIP_COMMON_TRACK);
+  const [trackHistory, setTrackHistory] = useState<Track[]>([]);
 
   // Playback states
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(288);
+  const [duration, setDuration] = useState<number>(FLAGSHIP_COMMON_TRACK.duration);
   const [volume, setVolume] = useState<number>(0.85);
   const [ambientVolume, setAmbientVolume] = useState<number>(0.16);
   const [isAmbienceActive, setIsAmbienceActive] = useState<boolean>(true);
@@ -47,8 +48,8 @@ export default function App() {
   const [lastHornNumber, setLastHornNumber] = useState<1 | 2>(1);
   const [isHornHonking, setIsHornHonking] = useState<boolean>(false);
 
-  // Playback queue: Contains only the one song
-  const [queue, setQueue] = useState<Track[]>([FLAGSHIP_COMMON_TRACK]);
+  // Playback queue: Contains all mystery highway cassettes
+  const [queue, setQueue] = useState<Track[]>(TRACKS);
 
   // Modals state
   const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
@@ -114,11 +115,16 @@ export default function App() {
   // Handle Play the track
   const handlePlayTrack = useCallback(
     (track: Track = FLAGSHIP_COMMON_TRACK) => {
+      if (currentTrack && currentTrack.id !== track.id) {
+        setTrackHistory((prev) => [...prev.slice(-19), currentTrack]);
+      }
       setCurrentTrack(track);
+      setCurrentTime(0);
+      setDuration(track.duration);
       audioEngine.setLoop(isLooping);
       audioEngine.playTrack(track, 0);
     },
-    [isLooping]
+    [currentTrack, isLooping]
   );
 
   // Toggle Play / Pause
@@ -142,24 +148,43 @@ export default function App() {
     audioEngine.seek(seconds);
   };
 
-  // Next Track: Only one song exists in all cases, so Next restarts it smoothly
+  // Random Mood Swing (Next Track): Randomly picks a different cassette from the 7-song pool
   const handleNextTrack = useCallback(() => {
-    audioEngine.seek(0);
-    audioEngine.playTrack(FLAGSHIP_COMMON_TRACK, 0);
-  }, []);
+    const pool = TRACKS.filter((t) => t.id !== currentTrack?.id);
+    const candidates = pool.length > 0 ? pool : TRACKS;
+    const randomTrack = candidates[Math.floor(Math.random() * candidates.length)];
 
-  // Previous Track: Replays from beginning
+    if (currentTrack) {
+      setTrackHistory((prev) => [...prev.slice(-19), currentTrack]);
+    }
+    setCurrentTrack(randomTrack);
+    setCurrentTime(0);
+    setDuration(randomTrack.duration);
+    audioEngine.setLoop(isLooping);
+    audioEngine.playTrack(randomTrack, 0);
+  }, [currentTrack, isLooping]);
+
+  // Previous Track: Returns to previous tape from history, or replays if at start
   const handlePreviousTrack = useCallback(() => {
-    audioEngine.seek(0);
-    audioEngine.playTrack(FLAGSHIP_COMMON_TRACK, 0);
-  }, []);
+    if (trackHistory.length > 0 && currentTime < 4) {
+      const prevTrack = trackHistory[trackHistory.length - 1];
+      setTrackHistory((prev) => prev.slice(0, -1));
+      setCurrentTrack(prevTrack);
+      setCurrentTime(0);
+      setDuration(prevTrack.duration);
+      audioEngine.setLoop(isLooping);
+      audioEngine.playTrack(prevTrack, 0);
+    } else {
+      audioEngine.seek(0);
+      audioEngine.playTrack(currentTrack || FLAGSHIP_COMMON_TRACK, 0);
+    }
+  }, [trackHistory, currentTime, currentTrack, isLooping]);
 
-  // Category Switcher: Keeps the single flagship track in all cases; phone is Bus-only
+  // Category Switcher (phone stays Bus-only)
   const handleSelectCategory = (category: VehicleCategory) => {
     if (isPhoneViewport && category !== 'bus') return;
     if (category === activeCategory) return;
     setActiveCategory(category);
-    setCurrentTrack(FLAGSHIP_COMMON_TRACK);
   };
 
   // Role Selection (Want to Drive vs Want to Ride)
@@ -389,6 +414,7 @@ export default function App() {
           onToggleLoop={handleToggleLoop}
           onPlayTrack={handlePlayTrack}
           onTogglePlay={handleTogglePlay}
+          onMoodSwing={handleNextTrack}
           onAddToQueue={handleAddToQueue}
           activeCategory={effectiveCategory}
         />
@@ -473,6 +499,7 @@ export default function App() {
         isPlaying={isPlaying}
         onPlayTrack={handlePlayTrack}
         onTogglePlay={handleTogglePlay}
+        onMoodSwing={handleNextTrack}
         onOpenShare={() => setIsTicketModalOpen(true)}
         activeCategory={effectiveCategory}
       />
@@ -531,9 +558,9 @@ export default function App() {
           <div className="hidden md:flex items-center gap-3 text-[11px] text-stone-400 font-mono">
             <span>[Space] Play/Pause</span>
             <span>·</span>
-            <span>[H] Horns</span>
+            <span>[N] Mood Swing</span>
             <span>·</span>
-            <span>[L] Loop</span>
+            <span>[H] Horns</span>
             <span>·</span>
             <span>[V] Pure Video</span>
           </div>

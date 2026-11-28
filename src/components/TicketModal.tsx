@@ -102,10 +102,10 @@ export const TicketModal: React.FC<TicketModalProps> = ({
               {/* Track Title */}
               <div className="my-2">
                 <div className="text-base font-black text-stone-950 leading-snug line-clamp-2">
-                  {currentTrack?.title || 'Silsile Mulaqaton Ke'}
+                  {currentTrack?.title || 'Mystery Cassette #01'}
                 </div>
                 <div className="text-[11px] text-stone-600 mt-0.5 font-medium">
-                  {currentTrack?.artist || 'Alka Yagnik & Mohammad Aziz · PlKtiva'}
+                  {currentTrack?.artist || 'NH 48 Highway Radio · Mood Swing'}
                 </div>
               </div>
 
