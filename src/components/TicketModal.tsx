@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, Share2, Copy } from 'lucide-react';
 import { Track, VehicleCategory } from '../types';
+import { VEHICLE_WORLDS } from '../data/musicData';
 
 interface TicketModalProps {
   isOpen: boolean;
@@ -96,7 +97,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({
 
               {/* Playlist Pill Badge */}
               <div className="text-[10px] font-bold text-amber-800 bg-amber-500/20 px-2 py-0.5 rounded-full inline-block mb-3 font-mono">
-                90s Bus Driver Playlist
+                {VEHICLE_WORLDS[activeCategory].name} Mystery Playlist
               </div>
 
               {/* Track Title */}

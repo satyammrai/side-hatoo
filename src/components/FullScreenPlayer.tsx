@@ -45,13 +45,7 @@ export const FullScreenPlayer: React.FC<FullScreenPlayerProps> = ({
 }) => {
   if (!isOpen || !currentTrack) return null;
 
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
-  const formatTime = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const remainingSecs = Math.floor(secs % 60);
-    return `${mins}:${remainingSecs.toString().padStart(2, '0')}`;
-  };
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -185,12 +179,8 @@ export const FullScreenPlayer: React.FC<FullScreenPlayerProps> = ({
 
       {/* Bottom Floating Control Bar */}
       <div className="relative z-10 max-w-3xl w-full mx-auto px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
-        {/* Progress bar */}
-        <div className="flex items-center gap-3 mb-4">
-          <span className="font-mono text-xs text-stone-400 w-10 text-right tabular-nums">
-            {formatTime(currentTime)}
-          </span>
-
+        {/* Progress bar — no end duration shown */}
+        <div className="flex items-center mb-4">
           <div
             onClick={handleProgressBarClick}
             className="relative flex-1 h-2.5 bg-stone-800 rounded-full cursor-pointer group"
@@ -200,10 +190,6 @@ export const FullScreenPlayer: React.FC<FullScreenPlayerProps> = ({
               style={{ width: `${progressPercent}%` }}
             />
           </div>
-
-          <span className="font-mono text-xs text-stone-400 w-10 tabular-nums">
-            {formatTime(duration)}
-          </span>
         </div>
 
         {/* Transport Controls */}

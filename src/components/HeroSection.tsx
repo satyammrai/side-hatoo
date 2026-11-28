@@ -118,13 +118,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     setTimeout(() => setMoodMessage(null), 2600);
   };
 
-  const formatTime = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const remainingSecs = Math.floor(secs % 60);
-    return `${mins}:${remainingSecs.toString().padStart(2, '0')}`;
-  };
-
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -136,7 +130,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const scrollToEmptyView = () => {
     const el = document.getElementById('empty-video-screen');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top, behavior: 'smooth' });
     }
   };
 
@@ -469,11 +464,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   </span>
                 </div>
 
-                {/* Progress Bar for Tablet/Desktop (sm+) */}
-                <div className="hidden sm:flex items-center gap-2 mt-1">
-                  <span className="font-mono text-[10px] text-stone-400 w-8 text-right tabular-nums">
-                    {formatTime(currentTime)}
-                  </span>
+                {/* Progress Bar for Tablet/Desktop (sm+) — no end duration shown */}
+                <div className="hidden sm:flex items-center mt-2">
                   <div
                     onClick={handleProgressBarClick}
                     className="relative flex-1 h-1.5 bg-stone-800 rounded-full cursor-pointer group"
@@ -487,9 +479,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       style={{ left: `${progressPercent}%` }}
                     />
                   </div>
-                  <span className="font-mono text-[10px] text-stone-400 w-8 tabular-nums">
-                    {formatTime(duration)}
-                  </span>
                 </div>
               </div>
             </div>
@@ -500,7 +489,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <button
                 onClick={onPrevious}
                 title="Previous / Replay (P)"
-                className="hidden min-[400px]:flex min-w-[36px] min-h-[40px] sm:min-w-[40px] items-center justify-center text-stone-300 hover:text-white transition-colors cursor-pointer"
+                className="flex min-w-[32px] min-[400px]:min-w-[36px] min-h-[40px] sm:min-w-[40px] items-center justify-center text-stone-300 hover:text-white transition-colors cursor-pointer"
               >
                 <SkipBack className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               </button>
@@ -558,11 +547,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
           </div>
 
-          {/* Mobile-Only Full-Width Touch Scrub Bar (< 640px) */}
-          <div className="flex sm:hidden items-center gap-2 mt-2 pt-1.5 border-t border-white/5">
-            <span className="font-mono text-[10px] text-stone-400 w-8 text-right tabular-nums">
-              {formatTime(currentTime)}
-            </span>
+          {/* Mobile-Only Full-Width Touch Scrub Bar (< 640px) — no end duration shown */}
+          <div className="flex sm:hidden items-center mt-1.5 pt-1 border-t border-white/5">
             <div
               onClick={handleProgressBarClick}
               className="relative flex-1 py-2 cursor-pointer flex items-center"
@@ -574,9 +560,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 />
               </div>
             </div>
-            <span className="font-mono text-[10px] text-stone-400 w-8 tabular-nums">
-              {formatTime(duration)}
-            </span>
           </div>
         </div>
 

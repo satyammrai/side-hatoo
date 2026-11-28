@@ -74,31 +74,17 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
   onOpenAmbienceMixer,
   onToggleFullScreen,
 }) => {
-  const [showVolumePopup, setShowVolumePopup] = useState(false);
-  const [hoverSeekTime, setHoverSeekTime] = useState<number | null>(null);
+  const [_showVolumePopup] = useState(false);
 
   if (!currentTrack) return null;
 
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
-  const formatTime = (secs: number) => {
-    const mins = Math.floor(secs / 60);
-    const remainingSecs = Math.floor(secs % 60);
-    return `${mins}:${remainingSecs.toString().padStart(2, '0')}`;
-  };
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const ratio = Math.max(0, Math.min(1, clickX / rect.width));
     onSeek(ratio * duration);
-  };
-
-  const handleProgressMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const moveX = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, moveX / rect.width));
-    setHoverSeekTime(ratio * duration);
   };
 
   return (
@@ -266,16 +252,10 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
             </div>
           </div>
 
-          {/* Scrubbable Seek Bar */}
-          <div className="flex items-center gap-3 pt-1">
-            <span className="font-mono text-[11px] text-stone-400 w-9 text-right tabular-nums">
-              {formatTime(currentTime)}
-            </span>
-
+          {/* Scrubbable Seek Bar — no end duration shown */}
+          <div className="flex items-center pt-1">
             <div
               onClick={handleProgressBarClick}
-              onMouseMove={handleProgressMouseMove}
-              onMouseLeave={() => setHoverSeekTime(null)}
               className="relative flex-1 h-2 bg-stone-800 rounded-full cursor-pointer group"
             >
               {/* Played Bar */}
@@ -289,21 +269,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
                 className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-md border border-amber-600 scale-0 group-hover:scale-100 transition-transform"
                 style={{ left: `${progressPercent}%` }}
               />
-
-              {/* Hover tooltip */}
-              {hoverSeekTime !== null && (
-                <div
-                  className="absolute -top-7 -translate-x-1/2 px-1.5 py-0.5 rounded bg-black/90 text-amber-300 text-[10px] font-mono border border-amber-500/30 pointer-events-none"
-                  style={{ left: `${(hoverSeekTime / duration) * 100}%` }}
-                >
-                  {formatTime(hoverSeekTime)}
-                </div>
-              )}
             </div>
-
-            <span className="font-mono text-[11px] text-stone-400 w-9 tabular-nums">
-              {formatTime(duration)}
-            </span>
           </div>
         </div>
       </div>

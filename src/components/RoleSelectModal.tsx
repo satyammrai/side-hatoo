@@ -119,7 +119,7 @@ export const RoleSelectModal: React.FC<RoleSelectModalProps> = ({
         <div className="p-3 rounded-xl bg-black/40 border border-stone-800 flex items-center gap-2.5 text-xs text-stone-400 mb-6">
           <Volume2 className="w-4 h-4 text-amber-400 shrink-0" />
           <span>
-            Featured Song: <strong className="text-amber-300">Bahot Jatate Ho Chaha Humse (बहुत जताते हो चाह हमसे)</strong> will stream across all vehicle playlists with loop repeat support.
+            <strong className="text-amber-300">7 Mystery Highway Cassettes</strong> stream in continuous loop across all vehicle modes with Random Mood Swing support.
           </span>
         </div>
 

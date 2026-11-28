@@ -135,11 +135,7 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
                 PLAYLIST · {selectedPlaylist.badge}
               </span>
               <span className="text-xs text-stone-400">
-                {displayTracks.length} tracks · approx.{' '}
-                {Math.round(
-                  displayTracks.reduce((acc, t) => acc + t.duration, 0) / 60
-                )}{' '}
-                min
+                {displayTracks.length} Mystery Cassettes · Continuous Loop
               </span>
             </div>
 
@@ -224,9 +220,11 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
                           <span className="w-1 bg-amber-300 h-4/5 animate-pulse" />
                         </div>
                       ) : (
-                        <span className="group-hover:hidden">{(idx + 1).toString().padStart(2, '0')}</span>
+                        <>
+                          <span className="group-hover:hidden">{(idx + 1).toString().padStart(2, '0')}</span>
+                          <Play className="w-4 h-4 hidden group-hover:block text-amber-400 fill-current" />
+                        </>
                       )}
-                      <Play className="w-4 h-4 hidden group-hover:block text-amber-400 fill-current" />
                     </div>
 
                     <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-stone-800 bg-stone-900">
@@ -263,12 +261,8 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
                     </span>
                   </div>
 
-                    {/* Right: Duration & Add to Queue Button */}
+                    {/* Right: Add to Queue Button (no ending song duration shown) */}
                     <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                      <span className="text-xs font-mono text-stone-400 tabular-nums">
-                        {track.durationFormatted}
-                      </span>
-
                       <button
                         onClick={(e) => handleQueueClick(track, e)}
                         title="Add to Up Next Queue"

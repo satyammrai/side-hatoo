@@ -13,33 +13,49 @@ import { FLAGSHIP_COMMON_TRACK, PLAYLISTS, TRACKS, VEHICLE_WORLDS } from './data
 import { audioEngine } from './services/audioEngine';
 import { Track, UserRoleMode, VehicleCategory } from './types';
 
+function getInitialUrlState(): { category: VehicleCategory; track: Track } {
+  if (typeof window === 'undefined') {
+    return { category: 'bus', track: FLAGSHIP_COMMON_TRACK };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawCat = params.get('category');
+  const isPhone = window.matchMedia('(max-width: 767px)').matches;
+  const category: VehicleCategory =
+    !isPhone && (rawCat === 'car' || rawCat === 'bike' || rawCat === 'bus') ? rawCat : 'bus';
+  const trackId = params.get('track');
+  const track = TRACKS.find((t) => t.id === trackId) || FLAGSHIP_COMMON_TRACK;
+  return { category, track };
+}
+
 export default function App() {
+  const initialState = getInitialUrlState();
+
   // Journey Role: 'drive' (Want to Drive / Driver POV) vs 'ride' (Want to Ride / Passenger Mode)
   const [userRole, setUserRole] = useState<UserRoleMode>('ride');
   const [isRoleModalOpen, setIsRoleModalOpen] = useState<boolean>(false);
 
   // Category state (Bus, Car, Bike)
-  const [activeCategory, setActiveCategory] = useState<VehicleCategory>('bus');
+  const [activeCategory, setActiveCategory] = useState<VehicleCategory>(initialState.category);
 
   // Active playlist within category
-  const [activePlaylistId, setActivePlaylistId] = useState<string>('bus-driver-special');
+  const [activePlaylistId, setActivePlaylistId] = useState<string>(
+    VEHICLE_WORLDS[initialState.category].defaultPlaylistId
+  );
 
   // Currently loaded track: Preloaded from the mystery cassette pool
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(FLAGSHIP_COMMON_TRACK);
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(initialState.track);
   const [trackHistory, setTrackHistory] = useState<Track[]>([]);
 
   // Playback states
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(FLAGSHIP_COMMON_TRACK.duration);
+  const [duration, setDuration] = useState<number>(initialState.track.duration);
   const [volume, setVolume] = useState<number>(0.85);
   const [ambientVolume, setAmbientVolume] = useState<number>(0.16);
   const [isAmbienceActive, setIsAmbienceActive] = useState<boolean>(true);
-  const [isShuffle, setIsShuffle] = useState<boolean>(false);
-  const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('one');
 
-  // Dedicated Loop option to replay continuously
-  const [isLooping, setIsLooping] = useState<boolean>(true);
+  // Continuous loop is permanently active
+  const isLooping = true;
 
   // Zen Mode: Hides even the bottom player dock for 100% full-screen empty video
   const [isZenMode, setIsZenMode] = useState<boolean>(false);
@@ -49,7 +65,7 @@ export default function App() {
   const [isHornHonking, setIsHornHonking] = useState<boolean>(false);
 
   // Playback queue: Contains all mystery highway cassettes
-  const [queue, setQueue] = useState<Track[]>(TRACKS);
+  const [, setQueue] = useState<Track[]>(TRACKS);
 
   // Modals state
   const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
@@ -96,22 +112,6 @@ export default function App() {
     audioEngine.setLoop(isLooping);
   }, [isLooping]);
 
-  // Sync callbacks with AudioEngine
-  useEffect(() => {
-    audioEngine.setCallbacks({
-      onTimeUpdate: (curTime, dur) => {
-        setCurrentTime(curTime);
-        setDuration(dur);
-      },
-      onTrackEnded: () => {
-        handleNextTrack();
-      },
-      onPlayStateChange: (playing) => {
-        setIsPlaying(playing);
-      },
-    });
-  }, [currentTrack, isLooping]);
-
   // Handle Play the track
   const handlePlayTrack = useCallback(
     (track: Track = FLAGSHIP_COMMON_TRACK) => {
@@ -133,13 +133,9 @@ export default function App() {
     audioEngine.togglePlay(track);
   }, [currentTrack]);
 
-  // Toggle Dedicated Loop Replay
+  // Continuous Loop stays active
   const handleToggleLoop = useCallback(() => {
-    setIsLooping((prev) => {
-      const next = !prev;
-      audioEngine.setLoop(next);
-      return next;
-    });
+    audioEngine.setLoop(true);
   }, []);
 
   // Seekbar
@@ -164,6 +160,22 @@ export default function App() {
     audioEngine.playTrack(randomTrack, 0);
   }, [currentTrack, isLooping]);
 
+  // Sync callbacks with AudioEngine (re-bound cleanly when handleNextTrack updates)
+  useEffect(() => {
+    audioEngine.setCallbacks({
+      onTimeUpdate: (curTime, dur) => {
+        setCurrentTime(curTime);
+        setDuration(dur);
+      },
+      onTrackEnded: () => {
+        handleNextTrack();
+      },
+      onPlayStateChange: (playing) => {
+        setIsPlaying(playing);
+      },
+    });
+  }, [handleNextTrack]);
+
   // Previous Track: Returns to previous tape from history, or replays if at start
   const handlePreviousTrack = useCallback(() => {
     if (trackHistory.length > 0 && currentTime < 4) {
@@ -180,11 +192,12 @@ export default function App() {
     }
   }, [trackHistory, currentTime, currentTrack, isLooping]);
 
-  // Category Switcher (phone stays Bus-only)
+  // Category Switcher (phone stays Bus-only; syncs playlist selection cleanly)
   const handleSelectCategory = (category: VehicleCategory) => {
     if (isPhoneViewport && category !== 'bus') return;
     if (category === activeCategory) return;
     setActiveCategory(category);
+    setActivePlaylistId(VEHICLE_WORLDS[category].defaultPlaylistId);
   };
 
   // Role Selection (Want to Drive vs Want to Ride)
@@ -196,11 +209,6 @@ export default function App() {
   // Add to Queue
   const handleAddToQueue = (track: Track) => {
     setQueue((prev) => [...prev, track]);
-  };
-
-  // Clear Queue
-  const handleClearQueue = () => {
-    setQueue([]);
   };
 
   // Vehicle Ambience Volume Change
@@ -248,8 +256,6 @@ export default function App() {
         handleTogglePlay();
       } else if (e.key === 'h' || e.key === 'H') {
         handleTriggerHorn();
-      } else if (e.key === 'l' || e.key === 'L') {
-        handleToggleLoop();
       } else if (e.key === 'v' || e.key === 'V') {
         setIsZenMode((prev) => !prev);
       } else if (e.key === 'q' || e.key === 'Q') {
@@ -285,7 +291,6 @@ export default function App() {
   }, [
     handleTogglePlay,
     handleTriggerHorn,
-    handleToggleLoop,
     handleToggleAmbience,
     handleNextTrack,
     handlePreviousTrack,

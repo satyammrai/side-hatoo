@@ -8,16 +8,13 @@
     --font-body: 'Outfit', 'Mukta', system-ui, -apple-system, sans-serif;
   }
 
-  html,
-  body {
+  html {
     overflow-x: clip;
-    max-width: 100%;
   }
 
   body {
     font-family: var(--font-body);
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: contain;
   }
 
   button,

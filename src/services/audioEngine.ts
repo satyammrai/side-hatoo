@@ -19,7 +19,7 @@ export class AudioEngine {
   private isPlaying = false;
   private currentTrack: Track | null = FLAGSHIP_COMMON_TRACK;
   private currentTime = 0;
-  private duration = 288;
+  private duration = FLAGSHIP_COMMON_TRACK.duration;
   private volume = 0.85;
   private ambientVolume = 0.16; // "not more but little %" default 16%
   private isAmbientMuted = false;
@@ -149,7 +149,9 @@ export class AudioEngine {
       this.audioElement.src = targetSrc;
       this.audioElement.volume = this.volume;
       this.audioElement.loop = this.isLooping;
-      this.audioElement.currentTime = startTime;
+      if (startTime > 0) {
+        this.audioElement.currentTime = startTime;
+      }
 
       try {
         await this.audioElement.play();
@@ -195,8 +197,10 @@ export class AudioEngine {
     }
 
     const track = this.currentTrack || fallbackTrack || FLAGSHIP_COMMON_TRACK;
+    if (!this.duration || this.currentTrack?.id !== track.id) {
+      this.duration = track.duration;
+    }
     this.currentTrack = track;
-    this.duration = track.duration;
 
     if (this.isPlaying) {
       this.pause();
