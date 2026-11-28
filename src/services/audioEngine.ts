@@ -13,7 +13,9 @@ export class AudioEngine {
 
   // Real HTML5 Audio Element for MP3 tracks
   private audioElement: HTMLAudioElement | null = null;
+  private mediaElementSource: MediaElementAudioSourceNode | null = null;
   private isPlayingRealAudio = false;
+  private analyserData: Uint8Array<ArrayBuffer> | null = null;
 
   // Musical playback state - Preloaded with Flagship Road Anthem
   private isPlaying = false;
@@ -64,8 +66,9 @@ export class AudioEngine {
     );
 
     this.analyserNode = this.ctx.createAnalyser();
-    this.analyserNode.fftSize = 64;
-    this.analyserNode.smoothingTimeConstant = 0.8;
+    this.analyserNode.fftSize = 512;
+    this.analyserNode.smoothingTimeConstant = 0.72;
+    this.analyserData = new Uint8Array(new ArrayBuffer(this.analyserNode.frequencyBinCount));
 
     this.musicGain.connect(this.masterGain);
     this.ambientGain.connect(this.masterGain);
@@ -139,6 +142,16 @@ export class AudioEngine {
         };
       }
 
+      // Route HTMLAudioElement through Web Audio AnalyserNode for real-time bass detection
+      if (this.ctx && this.musicGain && !this.mediaElementSource) {
+        try {
+          this.mediaElementSource = this.ctx.createMediaElementSource(this.audioElement);
+          this.mediaElementSource.connect(this.musicGain);
+        } catch (err) {
+          console.warn('MediaElementSource attach fallback:', err);
+        }
+      }
+
       // Ensure any previous audio is paused first
       try {
         this.audioElement.pause();
@@ -147,7 +160,8 @@ export class AudioEngine {
       // Set the new target track URL and reset position
       const targetSrc = track.audioUrl;
       this.audioElement.src = targetSrc;
-      this.audioElement.volume = this.volume;
+      // When routed through masterGain via mediaElementSource, keep element volume at 1.0 so masterGain scales cleanly
+      this.audioElement.volume = this.mediaElementSource ? 1 : this.volume;
       this.audioElement.loop = this.isLooping;
       if (startTime > 0) {
         this.audioElement.currentTime = startTime;
@@ -207,7 +221,7 @@ export class AudioEngine {
     } else {
       if (this.isPlayingRealAudio && this.audioElement && this.currentTime > 0) {
         try {
-          this.audioElement.volume = this.volume;
+          this.audioElement.volume = this.mediaElementSource ? 1 : this.volume;
           this.audioElement.loop = this.isLooping;
           await this.audioElement.play();
           this.isPlaying = true;
@@ -249,7 +263,7 @@ export class AudioEngine {
   public setVolume(val: number) {
     this.volume = Math.max(0, Math.min(1, val));
     if (this.audioElement) {
-      this.audioElement.volume = this.volume;
+      this.audioElement.volume = this.mediaElementSource ? 1 : this.volume;
     }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
@@ -713,6 +727,63 @@ export class AudioEngine {
     const dataArray = new Uint8Array(this.analyserNode.frequencyBinCount);
     this.analyserNode.getByteFrequencyData(dataArray);
     return dataArray;
+  }
+
+  /**
+   * Song Bass Speed Algorithm:
+   * Inspects low-frequency FFT bins (20Hz-350Hz) + low-mids + ambient engine intensity.
+   * More bass -> FAST surge; less bass -> SLOW / MEDIUM steady cruise.
+   */
+  public getBassTelemetry(): {
+    bass: number;
+    subBass: number;
+    midBass: number;
+    ambientBoost: number;
+    playbackRate: number;
+    tier: 'IDLE' | 'SLOW' | 'MEDIUM' | 'FAST';
+    bands: [number, number, number, number];
+  } {
+    if (!this.isPlaying || !this.analyserNode || !this.analyserData) {
+      return {
+        bass: 0,
+        subBass: 0,
+        midBass: 0,
+        ambientBoost: 0,
+        playbackRate: 1,
+        tier: 'IDLE',
+        bands: [0, 0, 0, 0],
+      };
+    }
+
+    this.analyserNode.getByteFrequencyData(this.analyserData);
+    const d = this.analyserData;
+
+    // Bins 0-3 cover sub-bass & kick fundamental (~0-350 Hz at 44.1/48kHz with fftSize=512)
+    const b0 = (d[0] || 0) / 255;
+    const b1 = (d[1] || 0) / 255;
+    const b2 = (d[2] || 0) / 255;
+    const b3 = (d[3] || 0) / 255;
+    const subBass = Math.min(1, b0 * 0.55 + b1 * 0.45);
+    const midBass = Math.min(1, ((d[4] || 0) + (d[5] || 0) + (d[6] || 0)) / (3 * 255));
+
+    // Weighted bass intensity amplified slightly so typical mastered MP3 bass pops distinctly
+    const rawBass = (b0 * 0.9 + b1 * 1.3 + b2 * 1.15 + b3 * 0.85) / 4.2;
+    const ambientBoost = this.isAmbientMuted ? 0 : Math.min(0.14, this.ambientVolume * 0.35);
+    const playbackRate = this.audioElement?.playbackRate || 1;
+
+    const bass = Math.min(1, Math.max(0, rawBass * 1.18 + midBass * 0.14 + ambientBoost));
+    const tier: 'IDLE' | 'SLOW' | 'MEDIUM' | 'FAST' =
+      bass < 0.28 ? 'SLOW' : bass < 0.58 ? 'MEDIUM' : 'FAST';
+
+    return {
+      bass,
+      subBass,
+      midBass,
+      ambientBoost,
+      playbackRate,
+      tier,
+      bands: [b0, b1, b2, b3],
+    };
   }
 
   public getIsPlaying(): boolean {

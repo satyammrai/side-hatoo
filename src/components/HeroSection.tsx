@@ -14,6 +14,7 @@ import {
   Instagram,
 } from 'lucide-react';
 import { Track, UserRoleMode, VehicleCategory, VehicleWorldConfig } from '../types';
+import { DashboardStats } from './DashboardStats';
 
 interface HeroSectionProps {
   world: VehicleWorldConfig;
@@ -27,6 +28,8 @@ interface HeroSectionProps {
   currentTime: number;
   duration: number;
   volume: number;
+  ambientVolume: number;
+  isAmbienceActive: boolean;
   onTogglePlay: () => void;
   onPrevious: () => void;
   onNext: () => void;
@@ -54,6 +57,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   currentTime,
   duration,
   volume,
+  ambientVolume,
+  isAmbienceActive,
   onTogglePlay,
   onPrevious,
   onNext,
@@ -142,7 +147,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         Contains Top Navigation, Grand Headline "बस ड्राइवर", Horn & Chai Buttons
         As the user scrolls down, this scrolls up and out of view, revealing the empty video view!
       */}
-      <section className="min-h-[100dvh] flex flex-col justify-between relative z-10 px-4 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-28 sm:pb-32">
+      <section className="min-h-[100dvh] flex flex-col justify-between relative z-10 px-4 sm:px-6 lg:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-36 sm:pb-40">
         {/* TOP BAR */}
         <div>
           <header className="w-full flex items-center justify-between gap-2 sm:gap-4">
@@ -436,6 +441,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           isZenMode ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100 pointer-events-auto'
         }`}
       >
+        {/* Subtle Dashboard Stats (Bass-reactive speedometer + Live Visitor Counter) */}
+        <DashboardStats
+          activeCategory={activeCategory}
+          isPlaying={isPlaying}
+          ambientVolume={ambientVolume}
+          isAmbienceActive={isAmbienceActive}
+        />
+
         {/* Floating Player Dock */}
         <div className="max-w-4xl mx-auto rounded-2xl sm:rounded-3xl bg-[#22140b]/94 backdrop-blur-2xl border border-[#4a2e1b]/80 px-3 py-2.5 sm:py-3 sm:px-6 shadow-2xl ring-1 ring-white/10 text-stone-200">
           <div className="flex items-center justify-between gap-2 sm:gap-6">

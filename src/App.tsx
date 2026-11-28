@@ -388,6 +388,8 @@ export default function App() {
         currentTime={currentTime}
         duration={duration}
         volume={volume}
+        ambientVolume={ambientVolume}
+        isAmbienceActive={isAmbienceActive}
         onTogglePlay={handleTogglePlay}
         onPrevious={handlePreviousTrack}
         onNext={handleNextTrack}
@@ -552,8 +554,8 @@ export default function App() {
         onTriggerHorn={() => handleTriggerHorn()}
       />
 
-      {/* Footer (extra bottom clearance on mobile/tablet for pinned dock) */}
-      <footer className="relative z-10 border-t border-amber-950/40 bg-[#070504]/90 backdrop-blur-md pt-6 pb-36 md:pb-28 px-4 text-center text-xs text-stone-500">
+      {/* Footer (extra bottom clearance on mobile/tablet for pinned dock + DashboardStats) */}
+      <footer className="relative z-10 border-t border-amber-950/40 bg-[#070504]/90 backdrop-blur-md pt-6 pb-44 md:pb-36 px-4 text-center text-xs text-stone-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-semibold text-stone-300">Safar Beats · बस ड्राइवर</span>
