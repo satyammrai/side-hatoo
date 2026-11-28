@@ -16,6 +16,9 @@ export class AudioEngine {
   private mediaElementSource: MediaElementAudioSourceNode | null = null;
   private isPlayingRealAudio = false;
   private analyserData: Uint8Array<ArrayBuffer> | null = null;
+  private rollingBassAvg = 0.2;
+  private rollingBassPeak = 0.44;
+  private smoothedEnergy = 0;
 
   // Musical playback state - Preloaded with Flagship Road Anthem
   private isPlaying = false;
@@ -66,14 +69,17 @@ export class AudioEngine {
     );
 
     this.analyserNode = this.ctx.createAnalyser();
-    this.analyserNode.fftSize = 512;
-    this.analyserNode.smoothingTimeConstant = 0.72;
+    this.analyserNode.fftSize = 1024;
+    this.analyserNode.smoothingTimeConstant = 0.52;
+    this.analyserNode.minDecibels = -85;
+    this.analyserNode.maxDecibels = -18;
     this.analyserData = new Uint8Array(new ArrayBuffer(this.analyserNode.frequencyBinCount));
 
-    this.musicGain.connect(this.masterGain);
-    this.ambientGain.connect(this.masterGain);
-    this.masterGain.connect(this.analyserNode);
-    this.analyserNode.connect(this.ctx.destination);
+    // Tap frequency spectrum pre-masterGain so listening volume never flattens real-time bass needle dynamics
+    this.musicGain.connect(this.analyserNode);
+    this.ambientGain.connect(this.analyserNode);
+    this.analyserNode.connect(this.masterGain);
+    this.masterGain.connect(this.ctx.destination);
 
     this.isInitialized = true;
   }
@@ -98,6 +104,9 @@ export class AudioEngine {
     this.duration = track.duration;
     this.currentTime = startTime;
     this.currentProfile = track.ambientProfile;
+    this.rollingBassAvg = 0.2;
+    this.rollingBassPeak = 0.44;
+    this.smoothedEnergy = 0;
 
     this.stopPlaybackLoops();
     this.startAmbientEngine(track.ambientProfile);
@@ -730,24 +739,30 @@ export class AudioEngine {
   }
 
   /**
-   * Song Bass Speed Algorithm:
-   * Inspects low-frequency FFT bins (20Hz-350Hz) + low-mids + ambient engine intensity.
-   * More bass -> FAST surge; less bass -> SLOW / MEDIUM steady cruise.
+   * Real-time Song Bass & Energy Speed Algorithm:
+   * Samples the live 1024-pt FFT frequency buffer (~46.8 Hz/bin at 48 kHz)
+   * across sub-bass (20-100 Hz), kick punch (100-250 Hz), low-mid groove (250-650 Hz),
+   * and presence energy, combining absolute bass weight with adaptive beat transients.
    */
   public getBassTelemetry(): {
     bass: number;
     subBass: number;
     midBass: number;
+    transientPunch: number;
+    energy: number;
     ambientBoost: number;
     playbackRate: number;
     tier: 'IDLE' | 'SLOW' | 'MEDIUM' | 'FAST';
     bands: [number, number, number, number];
   } {
     if (!this.isPlaying || !this.analyserNode || !this.analyserData) {
+      this.smoothedEnergy *= 0.85;
       return {
         bass: 0,
         subBass: 0,
         midBass: 0,
+        transientPunch: 0,
+        energy: 0,
         ambientBoost: 0,
         playbackRate: 1,
         tier: 'IDLE',
@@ -757,32 +772,74 @@ export class AudioEngine {
 
     this.analyserNode.getByteFrequencyData(this.analyserData);
     const d = this.analyserData;
+    const binCount = d.length;
 
-    // Bins 0-3 cover sub-bass & kick fundamental (~0-350 Hz at 44.1/48kHz with fftSize=512)
-    const b0 = (d[0] || 0) / 255;
-    const b1 = (d[1] || 0) / 255;
-    const b2 = (d[2] || 0) / 255;
-    const b3 = (d[3] || 0) / 255;
-    const subBass = Math.min(1, b0 * 0.55 + b1 * 0.45);
-    const midBass = Math.min(1, ((d[4] || 0) + (d[5] || 0) + (d[6] || 0)) / (3 * 255));
+    const avgRange = (start: number, end: number): number => {
+      const clampedStart = Math.max(0, Math.min(start, binCount - 1));
+      const clampedEnd = Math.max(clampedStart, Math.min(end, binCount - 1));
+      let sum = 0;
+      let count = 0;
+      for (let i = clampedStart; i <= clampedEnd; i++) {
+        sum += d[i] || 0;
+        count++;
+      }
+      return count > 0 ? sum / (count * 255) : 0;
+    };
 
-    // Weighted bass intensity amplified slightly so typical mastered MP3 bass pops distinctly
-    const rawBass = (b0 * 0.9 + b1 * 1.3 + b2 * 1.15 + b3 * 0.85) / 4.2;
-    const ambientBoost = this.isAmbientMuted ? 0 : Math.min(0.14, this.ambientVolume * 0.35);
+    // Frequency bands (fftSize = 1024 => ~43-47 Hz per bin)
+    const subBass = avgRange(0, 2); // ~0 - 140 Hz (sub + deep kick fundamental)
+    const kickBass = avgRange(2, 5); // ~95 - 280 Hz (punchy bassline & kick snap)
+    const midBass = avgRange(6, 13); // ~280 - 650 Hz (warm low-mid rhythm)
+    const presence = avgRange(14, 42); // ~650 - 2000 Hz (melody / vocal drive)
+
+    // Weighted raw bass energy from live frequency buffer
+    const rawBass = subBass * 0.48 + kickBass * 0.4 + midBass * 0.12;
+
+    // Adaptive baseline tracking so quieter lo-fi tracks & heavy mashups both swing dynamically
+    this.rollingBassAvg = this.rollingBassAvg * 0.965 + rawBass * 0.035;
+    if (rawBass > this.rollingBassPeak) {
+      this.rollingBassPeak = this.rollingBassPeak * 0.72 + rawBass * 0.28;
+    } else {
+      this.rollingBassPeak = Math.max(0.26, this.rollingBassPeak * 0.994);
+    }
+
+    const adaptiveSpan = Math.max(0.18, this.rollingBassPeak - this.rollingBassAvg * 0.25);
+    const relativeBass = Math.min(1, Math.max(0, rawBass / adaptiveSpan));
+
+    // Beat transient punch spikes cleanly when a kick or bass drop rises above rolling average
+    const transientDelta = Math.max(0, rawBass - this.rollingBassAvg * 1.04);
+    const transientPunch = Math.min(1, transientDelta / Math.max(0.11, this.rollingBassAvg * 0.65));
+
+    const ambientBoost = this.isAmbientMuted ? 0 : Math.min(0.12, this.ambientVolume * 0.3);
     const playbackRate = this.audioElement?.playbackRate || 1;
 
-    const bass = Math.min(1, Math.max(0, rawBass * 1.18 + midBass * 0.14 + ambientBoost));
+    // Blend true absolute bass weight (62%) + track-relative energy (38%) + ambient rumble
+    const targetEnergy = Math.min(
+      1,
+      Math.max(0, rawBass * 0.74 + relativeBass * 0.34 + presence * 0.08 + ambientBoost)
+    );
+    const energyAlpha = targetEnergy > this.smoothedEnergy ? 0.32 : 0.12;
+    this.smoothedEnergy += (targetEnergy - this.smoothedEnergy) * energyAlpha;
+
+    const bass = Math.min(1, Math.max(0, this.smoothedEnergy * 0.85 + transientPunch * 0.25));
     const tier: 'IDLE' | 'SLOW' | 'MEDIUM' | 'FAST' =
-      bass < 0.28 ? 'SLOW' : bass < 0.58 ? 'MEDIUM' : 'FAST';
+      bass < 0.3 ? 'SLOW' : bass < 0.56 ? 'MEDIUM' : 'FAST';
 
     return {
       bass,
       subBass,
       midBass,
+      transientPunch,
+      energy: this.smoothedEnergy,
       ambientBoost,
       playbackRate,
       tier,
-      bands: [b0, b1, b2, b3],
+      bands: [
+        Math.min(1, subBass * 1.15),
+        Math.min(1, kickBass * 1.2),
+        Math.min(1, midBass * 1.25),
+        Math.min(1, presence * 1.35),
+      ],
     };
   }
 

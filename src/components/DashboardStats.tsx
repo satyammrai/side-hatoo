@@ -28,7 +28,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   const maxSpeed = MAX_SPEED_BY_VEHICLE[activeCategory];
 
   const [displaySpeed, setDisplaySpeed] = useState<number>(0);
-  const [needleAngle, setNeedleAngle] = useState<number>(-82);
   const [paceTier, setPaceTier] = useState<PaceTier>('IDLE');
   const [bassBands, setBassBands] = useState<[number, number, number, number]>([0.1, 0.1, 0.1, 0.1]);
 
@@ -37,10 +36,17 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
   const [isCounterLive, setIsCounterLive] = useState<boolean>(false);
   const hasSubscribedRef = useRef<boolean>(false);
 
-  // Smooth speedometer spring physics state
+  // 60fps speedometer needle & arc refs + spring physics state
+  const needleRef = useRef<SVGGElement | null>(null);
+  const arcRef = useRef<SVGPathElement | null>(null);
   const currentSpeedRef = useRef<number>(0);
+  const needleVelocityRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const lastUiCommitRef = useRef<number>(0);
+
+  const arcLength = 56.55;
+  const MIN_NEEDLE_ANGLE = -86;
+  const MAX_NEEDLE_ANGLE = 86;
 
   // Connect to our own Cloud Firestore `/stats/visitors` real-time stream + atomic +1 increment
   useEffect(() => {
@@ -65,8 +71,25 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
     };
   }, []);
 
-  // Real-time Song Bass Speed Algorithm loop
+  // Real-time Audio Frequency Buffer -> Dynamic Needle Rotation & Speed Physics
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const applyGaugeVisuals = (speedValue: number, activeTier: PaceTier) => {
+      const ratio = Math.min(1, Math.max(0, speedValue / maxSpeed));
+      const angle = MIN_NEEDLE_ANGLE + ratio * (MAX_NEEDLE_ANGLE - MIN_NEEDLE_ANGLE);
+
+      if (needleRef.current) {
+        needleRef.current.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+      }
+      if (arcRef.current) {
+        arcRef.current.style.strokeDashoffset = `${(arcLength * (1 - ratio)).toFixed(2)}`;
+        arcRef.current.style.stroke = activeTier === 'FAST' ? '#fb923c' : '#f59e0b';
+      }
+    };
+
     const step = (timestamp: number) => {
       const telemetry = audioEngine.getBassTelemetry();
 
@@ -74,46 +97,59 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
       let nextTier: PaceTier = 'IDLE';
 
       if (isPlaying) {
-        // Song bass FFT drives speed:
-        // Less bass -> SLOW (22..48) or MEDIUM (49..84)
-        // More bass -> FAST (85..maxSpeed)
-        const ambientContribution = isAmbienceActive ? ambientVolume * 18 : 0;
-        const shapedBass = Math.pow(telemetry.bass, 0.92);
+        const ambientContribution = isAmbienceActive ? ambientVolume * 16 : 0;
+        const punchBoost = prefersReducedMotion ? 0 : telemetry.transientPunch * 0.24;
+        const bassDrive = Math.min(
+          1,
+          Math.max(0, Math.pow(telemetry.bass, 0.9) * 0.88 + telemetry.energy * 0.12 + punchBoost)
+        );
 
-        if (telemetry.bass < 0.28) {
-          targetSpeed = 22 + (telemetry.bass / 0.28) * 26 + ambientContribution * 0.4;
+        if (bassDrive < 0.3) {
+          // Low bass / calm section -> SLOW GLIDE
+          targetSpeed = 20 + (bassDrive / 0.3) * 28 + ambientContribution * 0.35;
           nextTier = 'SLOW';
-        } else if (telemetry.bass < 0.58) {
-          const ratio = (telemetry.bass - 0.28) / 0.3;
-          targetSpeed = 49 + ratio * 35 + ambientContribution * 0.6;
+        } else if (bassDrive < 0.58) {
+          // Mid groove -> MEDIUM CRUISE
+          const ratio = (bassDrive - 0.3) / 0.28;
+          targetSpeed = 49 + ratio * 35 + ambientContribution * 0.55;
           nextTier = 'MEDIUM';
         } else {
-          const ratio = Math.min(1, (shapedBass - 0.52) / 0.48);
-          targetSpeed = 85 + ratio * (maxSpeed - 85) + ambientContribution * 0.5;
+          // Heavy bass / beat kick -> FAST BASS SURGE
+          const ratio = Math.min(1, (bassDrive - 0.58) / 0.42);
+          targetSpeed = 85 + ratio * (maxSpeed - 85) + ambientContribution * 0.45;
           nextTier = 'FAST';
         }
 
-        targetSpeed = Math.min(maxSpeed, Math.max(18, targetSpeed * telemetry.playbackRate));
+        targetSpeed = Math.min(maxSpeed, Math.max(16, targetSpeed * telemetry.playbackRate));
       } else {
         targetSpeed = 0;
         nextTier = 'IDLE';
+        needleVelocityRef.current = 0;
       }
 
-      // Snappy upward response on bass kicks, smooth coasting decay when bass drops
+      // Asymmetric spring-damper physics: quick kick on bass transients, smooth coasting decay
       const prev = currentSpeedRef.current;
-      const smoothing = targetSpeed > prev ? 0.2 : 0.065;
-      const nextSpeed = prev + (targetSpeed - prev) * smoothing;
-      currentSpeedRef.current = nextSpeed < 0.4 && targetSpeed === 0 ? 0 : nextSpeed;
+      let nextSpeed: number;
+      if (prefersReducedMotion || !isPlaying) {
+        const smoothing = targetSpeed > prev ? 0.14 : 0.08;
+        nextSpeed = prev + (targetSpeed - prev) * smoothing;
+      } else {
+        const stiffness = targetSpeed > prev ? 0.26 : 0.095;
+        const damping = 0.72;
+        const accel = (targetSpeed - prev) * stiffness;
+        needleVelocityRef.current = (needleVelocityRef.current + accel) * damping;
+        nextSpeed = Math.min(maxSpeed, Math.max(0, prev + needleVelocityRef.current));
+      }
 
-      // Throttle React state updates cleanly (~24fps) for crisp, zero-jank UI
-      if (timestamp - lastUiCommitRef.current >= 42) {
+      currentSpeedRef.current = nextSpeed < 0.35 && targetSpeed === 0 ? 0 : nextSpeed;
+
+      // Update SVG needle & active arc at full 60fps
+      applyGaugeVisuals(currentSpeedRef.current, nextTier);
+
+      // Commit numeric readout & equalizer bands cleanly (~20fps) to avoid extra React churn
+      if (timestamp - lastUiCommitRef.current >= 48) {
         lastUiCommitRef.current = timestamp;
-        const rounded = Math.round(currentSpeedRef.current);
-        const speedRatio = Math.min(1, Math.max(0, currentSpeedRef.current / maxSpeed));
-        const angle = -82 + speedRatio * 164;
-
-        setDisplaySpeed(rounded);
-        setNeedleAngle(angle);
+        setDisplaySpeed(Math.round(currentSpeedRef.current));
         setPaceTier(nextTier);
         setBassBands(
           isPlaying
@@ -127,11 +163,13 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
         );
       }
 
-      if (isPlaying || currentSpeedRef.current > 0.5) {
+      if (isPlaying || currentSpeedRef.current > 0.4) {
         rafRef.current = window.requestAnimationFrame(step);
       } else {
+        currentSpeedRef.current = 0;
+        needleVelocityRef.current = 0;
+        applyGaugeVisuals(0, 'IDLE');
         setDisplaySpeed(0);
-        setNeedleAngle(-82);
         setPaceTier('IDLE');
         setBassBands([0.1, 0.1, 0.1, 0.1]);
         rafRef.current = null;
@@ -147,10 +185,6 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
       }
     };
   }, [isPlaying, ambientVolume, isAmbienceActive, maxSpeed]);
-
-  const progressArcRatio = Math.min(1, Math.max(0, displaySpeed / maxSpeed));
-  const arcLength = 56.55;
-  const dashOffset = arcLength * (1 - progressArcRatio);
 
   const tierLabel =
     paceTier === 'FAST'
@@ -188,19 +222,20 @@ export const DashboardStats: React.FC<DashboardStatsProps> = ({
               />
               {/* Active Speed Arc */}
               <path
+                ref={arcRef}
                 d="M 6 24 A 18 18 0 0 1 42 24"
                 fill="none"
-                stroke={paceTier === 'FAST' ? '#fb923c' : '#f59e0b'}
+                stroke="#f59e0b"
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 strokeDasharray={arcLength}
-                strokeDashoffset={dashOffset}
-                className="transition-[stroke-dashoffset,stroke] duration-75"
+                strokeDashoffset={arcLength}
               />
               {/* Rotating Needle */}
               <g
+                ref={needleRef}
                 style={{
-                  transform: `rotate(${needleAngle}deg)`,
+                  transform: `rotate(${MIN_NEEDLE_ANGLE}deg)`,
                   transformOrigin: '24px 24px',
                 }}
               >

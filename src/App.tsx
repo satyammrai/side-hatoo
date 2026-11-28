@@ -1,8 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { HeroSection } from './components/HeroSection';
-import { PlaylistSection } from './components/PlaylistSection';
 import { ShareModal } from './components/ShareModal';
-import { QueueDrawer } from './components/QueueDrawer';
 import { QueueFloatingCard } from './components/QueueFloatingCard';
 import { TicketModal } from './components/TicketModal';
 import { DriverProfileModal } from './components/DriverProfileModal';
@@ -60,12 +58,8 @@ export default function App() {
   // Zen Mode: Hides even the bottom player dock for 100% full-screen empty video
   const [isZenMode, setIsZenMode] = useState<boolean>(false);
 
-  // Horn tracking: Alternating between Horn 1 and Horn 2 "one by one"
   const [lastHornNumber, setLastHornNumber] = useState<1 | 2>(1);
   const [isHornHonking, setIsHornHonking] = useState<boolean>(false);
-
-  // Playback queue: Contains all mystery highway cassettes
-  const [, setQueue] = useState<Track[]>(TRACKS);
 
   // Modals state
   const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
@@ -133,11 +127,6 @@ export default function App() {
     audioEngine.togglePlay(track);
   }, [currentTrack]);
 
-  // Continuous Loop stays active
-  const handleToggleLoop = useCallback(() => {
-    audioEngine.setLoop(true);
-  }, []);
-
   // Seekbar
   const handleSeek = (seconds: number) => {
     setCurrentTime(seconds);
@@ -204,11 +193,6 @@ export default function App() {
   const handleSelectRole = (role: UserRoleMode) => {
     setUserRole(role);
     setIsRoleModalOpen(false);
-  };
-
-  // Add to Queue
-  const handleAddToQueue = (track: Track) => {
-    setQueue((prev) => [...prev, track]);
   };
 
   // Vehicle Ambience Volume Change
@@ -407,24 +391,8 @@ export default function App() {
 
       {/* 
         TRANSLUCENT HIGHWAY HUB (Below the empty video screen)
-        Allows user to explore track lyrics, soundboard tests, and details if they scroll further
       */}
-      <main className="relative z-10 pb-12 pt-8 sm:pt-16 max-w-6xl mx-auto w-full px-4 sm:px-6">
-        <PlaylistSection
-          playlists={categoryPlaylists}
-          tracks={TRACKS}
-          activePlaylistId={activePlaylistId}
-          onSelectPlaylist={(pId) => setActivePlaylistId(pId)}
-          currentTrack={currentTrack}
-          isPlaying={isPlaying}
-          isLooping={isLooping}
-          onToggleLoop={handleToggleLoop}
-          onPlayTrack={handlePlayTrack}
-          onTogglePlay={handleTogglePlay}
-          onMoodSwing={handleNextTrack}
-          onAddToQueue={handleAddToQueue}
-          activeCategory={effectiveCategory}
-        />
+      <main className="relative z-10 pb-12 pt-8 sm:pt-14 max-w-6xl mx-auto w-full px-4 sm:px-6">
 
         {/* Highway Road Culture & Acoustic Horn Hub */}
         <section className="py-6">
@@ -544,7 +512,6 @@ export default function App() {
         duration={duration}
         volume={volume}
         isLooping={isLooping}
-        onToggleLoop={handleToggleLoop}
         activeCategory={effectiveCategory}
         onTogglePlay={handleTogglePlay}
         onPrevious={handlePreviousTrack}
