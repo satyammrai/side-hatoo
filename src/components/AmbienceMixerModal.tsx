@@ -28,9 +28,12 @@ export const AmbienceMixerModal: React.FC<AmbienceMixerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
-        className="relative w-full max-w-lg rounded-3xl bg-[#140e0b] border border-amber-500/30 shadow-2xl p-6 sm:p-7 text-stone-100 overflow-hidden"
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#140e0b] border border-amber-500/30 shadow-2xl p-5 sm:p-7 text-stone-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Glow header */}
@@ -38,7 +41,8 @@ export const AmbienceMixerModal: React.FC<AmbienceMixerModalProps> = ({
 
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full text-stone-400 hover:text-white bg-stone-900 hover:bg-stone-800 transition-colors cursor-pointer"
+          aria-label="Close ambience mixer"
+          className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-stone-400 hover:text-white bg-stone-900 hover:bg-stone-800 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>

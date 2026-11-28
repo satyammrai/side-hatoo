@@ -58,11 +58,37 @@ export default function App() {
   const [isAmbienceMixerOpen, setIsAmbienceMixerOpen] = useState<boolean>(false);
   const [isFullScreenOpen, setIsFullScreenOpen] = useState<boolean>(false);
 
-  // Active world configuration
-  const currentWorld = VEHICLE_WORLDS[activeCategory];
-  const categoryPlaylists = PLAYLISTS.filter((p) =>
-    activeCategory === 'bus' || activeCategory === 'car' ? p.category === 'bus' || p.category === 'car' : p.category === 'bike'
+  // Phone viewport detection (< 768px): Phone version supports Bus mode only (no Car or Bike)
+  const [isPhoneViewport, setIsPhoneViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const handleResize = (e: MediaQueryListEvent | MediaQueryList) => {
+      const isPhone = e.matches;
+      setIsPhoneViewport(isPhone);
+      if (isPhone) {
+        setActiveCategory('bus');
+        setActivePlaylistId((prev) => (prev.startsWith('bike-') || prev.startsWith('car-') ? 'bus-driver-special' : prev));
+      }
+    };
+    handleResize(mq);
+    mq.addEventListener('change', handleResize);
+    return () => mq.removeEventListener('change', handleResize);
+  }, []);
+
+  const effectiveCategory: VehicleCategory = isPhoneViewport ? 'bus' : activeCategory;
+
+  // Active world configuration
+  const currentWorld = VEHICLE_WORLDS[effectiveCategory];
+  const categoryPlaylists = PLAYLISTS.filter((p) => {
+    if (isPhoneViewport) return p.category === 'bus';
+    return effectiveCategory === 'bus' || effectiveCategory === 'car'
+      ? p.category === 'bus' || p.category === 'car'
+      : p.category === 'bike';
+  });
 
   // Initialize loop setting in audio engine
   useEffect(() => {
@@ -128,8 +154,9 @@ export default function App() {
     audioEngine.playTrack(FLAGSHIP_COMMON_TRACK, 0);
   }, []);
 
-  // Category Switcher: Keeps the single flagship track in all cases
+  // Category Switcher: Keeps the single flagship track in all cases; phone is Bus-only
   const handleSelectCategory = (category: VehicleCategory) => {
+    if (isPhoneViewport && category !== 'bus') return;
     if (category === activeCategory) return;
     setActiveCategory(category);
     setCurrentTrack(FLAGSHIP_COMMON_TRACK);
@@ -171,14 +198,14 @@ export default function App() {
 
   // Trigger Horn (Plays Horn 1 & Horn 2 "both one by one") and vibrates banner
   const handleTriggerHorn = useCallback((forceHorn?: 1 | 2): 1 | 2 => {
-    const played = audioEngine.triggerVehicleHorn(activeCategory, forceHorn);
+    const played = audioEngine.triggerVehicleHorn(effectiveCategory, forceHorn);
     setLastHornNumber(played);
     setIsHornHonking(true);
     setTimeout(() => {
       setIsHornHonking(false);
     }, 1400);
     return played;
-  }, [activeCategory]);
+  }, [effectiveCategory]);
 
   // Play Chai pour sound
   const handlePlayChai = () => {
@@ -243,42 +270,67 @@ export default function App() {
   ]);
 
   return (
-    <div className="relative min-h-screen bg-[#0d0907] text-[#f5efe6] selection:bg-amber-500 selection:text-black">
+    <div className="relative min-h-screen w-full max-w-full overflow-x-clip bg-[#0d0907] text-[#f5efe6] selection:bg-amber-500 selection:text-black">
       {/* 
         PERMANENT FIXED FULLSCREEN BACKGROUND VIDEO
-        Ensures that as the user scrolls, the road video stays playing seamlessly across the viewport!
+        Full-bleed 16:9 cover scaling so portrait phones, tablets, and desktops never show black bars
       */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        {activeCategory === 'bike' ? (
+        {effectiveCategory === 'bike' ? (
           <iframe
             src="https://www.youtube.com/embed/LbUVXaSon2Y?autoplay=1&mute=1&loop=1&playlist=LbUVXaSon2Y&controls=0&showinfo=0&rel=0&iv_load_policy=3&disablekb=1&modestbranding=1&enablejsapi=1&playsinline=1"
             title="Bike Rider Endless Loop"
-            className="w-[125%] h-[125%] -translate-x-[10%] -translate-y-[10%] max-w-none object-cover pointer-events-none"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[max(100vw,177.78dvh)] h-[max(100dvh,56.25vw)] min-w-full min-h-full max-w-none scale-110 pointer-events-none"
             allow="autoplay; encrypted-media"
           />
-        ) : activeCategory === 'car' ? (
+        ) : effectiveCategory === 'car' ? (
           <iframe
             src="https://www.youtube.com/embed/iuhXwVNdz4w?autoplay=1&mute=1&loop=1&playlist=iuhXwVNdz4w&controls=0&showinfo=0&rel=0&iv_load_policy=3&disablekb=1&modestbranding=1&enablejsapi=1&playsinline=1"
             title="Car Cruiser Endless Loop"
-            className="w-[125%] h-[125%] -translate-x-[10%] -translate-y-[10%] max-w-none object-cover pointer-events-none"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[max(100vw,177.78dvh)] h-[max(100dvh,56.25vw)] min-w-full min-h-full max-w-none scale-110 pointer-events-none"
             allow="autoplay; encrypted-media"
           />
         ) : userRole === 'drive' ? (
           <iframe
             src="https://www.youtube.com/embed/X8kzDBvSq6o?autoplay=1&mute=1&loop=1&playlist=X8kzDBvSq6o&controls=0&showinfo=0&rel=0&iv_load_policy=3&disablekb=1&modestbranding=1&enablejsapi=1&playsinline=1"
             title="Endless Highway Driving Loop"
-            className="w-[125%] h-[125%] -translate-x-[10%] -translate-y-[10%] max-w-none object-cover pointer-events-none"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[max(100vw,177.78dvh)] h-[max(100dvh,56.25vw)] min-w-full min-h-full max-w-none scale-[1.03] md:scale-110 pointer-events-none"
             allow="autoplay; encrypted-media"
           />
         ) : (
-          <video
-            src="/assets/aistudio/road_5b022dc9.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full h-full object-cover"
-          />
+          <>
+            {/* Landscape screens (tablets/desktops): edge-to-edge fill */}
+            <video
+              src="/assets/aistudio/road_5b022dc9.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="hidden landscape:block w-full h-full object-cover"
+            />
+            {/* Portrait screens (phones/portrait tablets): atmospheric blurred fill + full-width uncropped painted bus */}
+            <div className="block landscape:hidden absolute inset-0 overflow-hidden">
+              <video
+                src="/assets/aistudio/road_5b022dc9.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+                aria-hidden="true"
+                className="w-full h-full object-cover scale-125 blur-2xl opacity-65 brightness-75"
+              />
+              <div className="absolute inset-0 flex items-center justify-center pb-14 sm:pb-0">
+                <video
+                  src="/assets/aistudio/road_5b022dc9.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-auto max-h-full object-contain [mask-image:linear-gradient(to_bottom,transparent_0%,black_12%,black_88%,transparent_100%)]"
+                />
+              </div>
+            </div>
+          </>
         )}
 
         {/* Rain streaks overlay matching reference screenshot */}
@@ -296,7 +348,7 @@ export default function App() {
       */}
       <HeroSection
         world={currentWorld}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
         onSelectCategory={handleSelectCategory}
         userRole={userRole}
         onSelectRole={setUserRole}
@@ -325,7 +377,7 @@ export default function App() {
         TRANSLUCENT HIGHWAY HUB (Below the empty video screen)
         Allows user to explore track lyrics, soundboard tests, and details if they scroll further
       */}
-      <main className="relative z-10 pb-36 pt-16 max-w-6xl mx-auto w-full px-4 sm:px-6">
+      <main className="relative z-10 pb-12 pt-8 sm:pt-16 max-w-6xl mx-auto w-full px-4 sm:px-6">
         <PlaylistSection
           playlists={categoryPlaylists}
           tracks={TRACKS}
@@ -338,41 +390,43 @@ export default function App() {
           onPlayTrack={handlePlayTrack}
           onTogglePlay={handleTogglePlay}
           onAddToQueue={handleAddToQueue}
-          activeCategory={activeCategory}
+          activeCategory={effectiveCategory}
         />
 
         {/* Highway Road Culture & Acoustic Horn Hub */}
         <section className="py-6">
-          <div className="rounded-3xl p-6 sm:p-8 bg-[#18110c]/85 border border-amber-900/40 backdrop-blur-2xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+          <div className="rounded-3xl p-5 sm:p-6 md:p-8 bg-[#18110c]/85 border border-amber-900/40 backdrop-blur-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6 shadow-2xl">
             <div>
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-widest font-mono">
+              <span className="text-[11px] sm:text-xs font-bold text-amber-400 uppercase tracking-widest font-mono">
                 ACOUSTIC REALISM & DUAL AIR HORNS
               </span>
-              <h3 className="text-xl sm:text-2xl font-bold text-stone-100 mt-1">
+              <h3 className="text-lg sm:text-2xl font-bold text-stone-100 mt-1">
                 Authentic Indian Musical Air Horns (Playing Both One by One)
               </h3>
               <p className="text-xs sm:text-sm text-stone-300 mt-2 max-w-2xl leading-relaxed">
                 Featuring real high-fidelity recordings of the legendary Indian highway multi-tone air horns (Horn #1 & Horn #2).
-                Click <em>हॉर्न ओके प्लीज़</em> or press <kbd className="px-1.5 py-0.5 rounded bg-black border border-amber-500/40 text-amber-300 font-mono text-xs">H</kbd> to cycle both horns sequentially.
+                Tap <em>हॉर्न ओके प्लीज़</em> <span className="hidden md:inline">or press <kbd className="px-1.5 py-0.5 rounded bg-black border border-amber-500/40 text-amber-300 font-mono text-xs">H</kbd></span> to cycle both horns sequentially.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
               <button
                 onClick={() => handleTriggerHorn(1)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#1e140d] hover:bg-[#2e1d13] border border-amber-500/40 text-amber-300 transition-all cursor-pointer shadow-md"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold bg-[#1e140d] hover:bg-[#2e1d13] border border-amber-500/40 text-amber-300 transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5"
               >
-                🎺 Play Horn #1
+                <span>🎺</span>
+                <span>Horn #1</span>
               </button>
               <button
                 onClick={() => handleTriggerHorn(2)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#1e140d] hover:bg-[#2e1d13] border border-amber-500/40 text-amber-300 transition-all cursor-pointer shadow-md"
+                className="min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold bg-[#1e140d] hover:bg-[#2e1d13] border border-amber-500/40 text-amber-300 transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5"
               >
-                🎺 Play Horn #2
+                <span>🎺</span>
+                <span>Horn #2</span>
               </button>
               <button
                 onClick={() => setIsAmbienceMixerOpen(true)}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition-all cursor-pointer"
+                className="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition-all cursor-pointer flex items-center justify-center"
               >
                 Ambience Mixer
               </button>
@@ -388,7 +442,7 @@ export default function App() {
         onPlayChai={handlePlayChai}
         userRole={userRole}
         onSelectRole={handleSelectRole}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
       />
 
       {/* Journey Mode Selector Modal: WANT TO DRIVE vs WANT TO RIDE */}
@@ -404,7 +458,7 @@ export default function App() {
         isOpen={isTicketModalOpen}
         onClose={() => setIsTicketModalOpen(false)}
         currentTrack={currentTrack}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
       />
 
       {/* In-Place Floating Queue & Playlist Card */}
@@ -420,7 +474,7 @@ export default function App() {
         onPlayTrack={handlePlayTrack}
         onTogglePlay={handleTogglePlay}
         onOpenShare={() => setIsTicketModalOpen(true)}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
       />
 
       {/* Sharing & QR Code Modal */}
@@ -428,7 +482,7 @@ export default function App() {
         isOpen={isShareOpen}
         onClose={() => setIsShareOpen(false)}
         currentTrack={currentTrack}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
       />
 
       {/* Vehicle Ambience Engine Mixer Modal */}
@@ -436,7 +490,7 @@ export default function App() {
         isOpen={isAmbienceMixerOpen}
         onClose={() => setIsAmbienceMixerOpen(false)}
         world={currentWorld}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
         ambientVolume={ambientVolume}
         isAmbienceActive={isAmbienceActive}
         onAmbientVolumeChange={handleAmbientVolumeChange}
@@ -457,7 +511,7 @@ export default function App() {
         volume={volume}
         isLooping={isLooping}
         onToggleLoop={handleToggleLoop}
-        activeCategory={activeCategory}
+        activeCategory={effectiveCategory}
         onTogglePlay={handleTogglePlay}
         onPrevious={handlePreviousTrack}
         onNext={handleNextTrack}
@@ -466,15 +520,15 @@ export default function App() {
         onTriggerHorn={() => handleTriggerHorn()}
       />
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-amber-950/40 bg-[#070504]/90 backdrop-blur-md py-6 px-4 text-center text-xs text-stone-500">
+      {/* Footer (extra bottom clearance on mobile/tablet for pinned dock) */}
+      <footer className="relative z-10 border-t border-amber-950/40 bg-[#070504]/90 backdrop-blur-md pt-6 pb-36 md:pb-28 px-4 text-center text-xs text-stone-500">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-semibold text-stone-300">Safar Beats · बस ड्राइवर</span>
-            <span>·</span>
+            <span className="hidden sm:inline">·</span>
             <span>Endless Highway Radio with Authentic Air Horns & Engine Acoustics</span>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-stone-400 font-mono">
+          <div className="hidden md:flex items-center gap-3 text-[11px] text-stone-400 font-mono">
             <span>[Space] Play/Pause</span>
             <span>·</span>
             <span>[H] Horns</span>

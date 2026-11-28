@@ -57,36 +57,36 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <section className="max-w-7xl mx-auto px-0 sm:px-4 lg:px-6 py-6 sm:py-10">
       {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-amber-400 uppercase">
             <Sparkles className="w-3.5 h-3.5" />
             <span>CURATED ROAD COLLECTIONS</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100 mt-1 flex items-center gap-3">
+          <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-stone-100 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Playlists & Road Tracks</span>
-            <span className="font-devanagari text-xl font-normal text-amber-400/80">
+            <span className="font-devanagari text-lg sm:text-xl font-normal text-amber-400/80">
               प्लेलिस्ट संग्रह
             </span>
           </h2>
         </div>
-        <p className="text-sm text-stone-400 max-w-md">
+        <p className="text-xs sm:text-sm text-stone-400 max-w-md">
           Selected driving soundtracks tuned specifically for the acoustics and cadence of your{' '}
           <strong className="text-stone-200 capitalize">{activeCategory}</strong> journey.
         </p>
       </div>
 
-      {/* 7 Vehicle Playlists Carousel / Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4 mb-10">
+      {/* Vehicle Playlists: Horizontal snap carousel on phones, grid on tablets & desktops */}
+      <div className="flex w-full overflow-x-auto snap-x snap-mandatory gap-3 pb-2 px-0.5 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 sm:gap-4 mb-8 sm:mb-10 no-scrollbar">
         {playlists.map((playlist) => {
           const isSelected = playlist.id === activePlaylistId;
           return (
             <button
               key={playlist.id}
               onClick={() => onSelectPlaylist(playlist.id)}
-              className={`text-left p-3 rounded-2xl transition-all duration-200 flex flex-col justify-between group cursor-pointer border ${
+              className={`w-[154px] shrink-0 snap-start sm:w-auto text-left p-2.5 sm:p-3 rounded-2xl transition-all duration-200 flex flex-col justify-between group cursor-pointer border ${
                 isSelected
                   ? 'bg-gradient-to-b from-amber-950/60 to-stone-900 border-amber-500/50 shadow-xl shadow-amber-950/40 ring-1 ring-amber-500/30'
                   : 'bg-stone-900/60 hover:bg-stone-900 border-stone-800/80 hover:border-stone-700'
@@ -127,8 +127,8 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
       {/* Selected Playlist Detailed Banner & Tracklist */}
       <div className="rounded-3xl bg-stone-900/70 border border-stone-800 backdrop-blur-xl overflow-hidden shadow-2xl">
         {/* Banner Details */}
-        <div className="p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 border-b border-stone-800/80 bg-gradient-to-r from-amber-950/30 via-transparent to-transparent">
-          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl overflow-hidden shadow-2xl shrink-0 border border-amber-500/20">
+        <div className="p-5 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-5 sm:gap-6 border-b border-stone-800/80 bg-gradient-to-r from-amber-950/30 via-transparent to-transparent">
+          <div className="w-28 h-28 sm:w-40 sm:h-40 rounded-2xl overflow-hidden shadow-2xl shrink-0 border border-amber-500/20">
             <img
               src={selectedPlaylist.coverUrl}
               alt={selectedPlaylist.title}
@@ -151,28 +151,28 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
               </span>
             </div>
 
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-stone-100">
+            <h3 className="text-xl sm:text-3xl font-extrabold text-stone-100">
               {selectedPlaylist.title}
             </h3>
-            <div className="font-devanagari text-lg text-amber-400 font-medium mt-0.5">
+            <div className="font-devanagari text-base sm:text-lg text-amber-400 font-medium mt-0.5">
               {selectedPlaylist.titleHindi}
             </div>
 
-            <p className="text-sm text-stone-300 mt-2 max-w-xl">
+            <p className="text-xs sm:text-sm text-stone-300 mt-2 max-w-xl">
               {selectedPlaylist.description}
             </p>
             <p className="font-devanagari text-xs text-stone-400 mt-1">
               {selectedPlaylist.descriptionHindi}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center md:justify-start gap-3">
+            <div className="mt-5 flex flex-col min-[420px]:flex-row flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3">
               <button
                 onClick={() => {
                   if (displayTracks.length > 0) {
                     onPlayTrack(displayTracks[0]);
                   }
                 }}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-stone-950 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-950/50 transition-all hover:scale-102 active:scale-98 cursor-pointer text-xs sm:text-sm"
+                className="w-full min-[420px]:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-stone-950 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-950/50 transition-all hover:scale-102 active:scale-98 cursor-pointer text-xs sm:text-sm"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>PLAY PLAYLIST</span>
@@ -182,7 +182,7 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
                 onClick={() => {
                   displayTracks.forEach((t) => onAddToQueue(t));
                 }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-stone-300 bg-stone-800 hover:bg-stone-700 hover:text-white border border-stone-700 transition-all cursor-pointer text-xs sm:text-sm"
+                className="w-full min-[420px]:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-stone-300 bg-stone-800 hover:bg-stone-700 hover:text-white border border-stone-700 transition-all cursor-pointer text-xs sm:text-sm"
               >
                 <Plus className="w-4 h-4" />
                 <span>ADD ALL TO QUEUE</span>
@@ -263,25 +263,25 @@ export const PlaylistSection: React.FC<PlaylistSectionProps> = ({
                     </span>
                   </div>
 
-                  {/* Right: Duration & Add to Queue Button */}
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs font-mono text-stone-400">
-                      {track.durationFormatted}
-                    </span>
+                    {/* Right: Duration & Add to Queue Button */}
+                    <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                      <span className="text-xs font-mono text-stone-400 tabular-nums">
+                        {track.durationFormatted}
+                      </span>
 
-                    <button
-                      onClick={(e) => handleQueueClick(track, e)}
-                      title="Add to Up Next Queue"
-                      className={`p-2 rounded-xl transition-all cursor-pointer ${
-                        isAdded
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'text-stone-400 hover:text-amber-300 hover:bg-stone-700/60'
-                      }`}
-                    >
-                      {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                    </button>
+                      <button
+                        onClick={(e) => handleQueueClick(track, e)}
+                        title="Add to Up Next Queue"
+                        className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-all cursor-pointer ${
+                          isAdded
+                            ? 'bg-emerald-500/20 text-emerald-400'
+                            : 'text-stone-400 hover:text-amber-300 hover:bg-stone-700/60'
+                        }`}
+                      >
+                        {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
-                </div>
               );
             })}
           </div>

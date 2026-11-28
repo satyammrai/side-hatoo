@@ -146,7 +146,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({
             <div className="w-full mt-4 space-y-2">
               <button
                 onClick={handleShare}
-                className="w-full py-3 px-5 rounded-full font-bold text-xs bg-white hover:bg-stone-100 text-stone-950 shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full min-h-[44px] py-3 px-5 rounded-full font-bold text-xs bg-white hover:bg-stone-100 text-stone-950 shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
                 <span>{copied ? 'Ticket Link Copied!' : 'Share your ticket'}</span>
@@ -154,7 +154,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({
 
               <button
                 onClick={onClose}
-                className="w-full py-2.5 px-5 rounded-full font-semibold text-xs text-stone-400 hover:text-white bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] py-2.5 px-5 rounded-full font-semibold text-xs text-stone-400 hover:text-white bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
               >
                 Not now
               </button>

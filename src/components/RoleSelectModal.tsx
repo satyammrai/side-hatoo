@@ -18,9 +18,12 @@ export const RoleSelectModal: React.FC<RoleSelectModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-300">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-300"
+      onClick={onClose}
+    >
       <div
-        className="relative w-full max-w-xl rounded-3xl bg-[#140e0b] border border-amber-500/30 shadow-2xl p-6 sm:p-8 text-stone-100 overflow-hidden"
+        className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#140e0b] border border-amber-500/30 shadow-2xl p-5 sm:p-8 text-stone-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Amber top line */}

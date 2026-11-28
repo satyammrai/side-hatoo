@@ -58,11 +58,11 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl max-h-[82vh] rounded-3xl bg-[#1c120c]/95 border border-amber-900/60 shadow-2xl p-4 sm:p-6 text-stone-100 flex flex-col justify-between overflow-hidden backdrop-blur-xl ring-1 ring-white/10"
+        className="relative w-full max-w-xl max-h-[85dvh] rounded-t-3xl sm:rounded-3xl bg-[#1c120c]/95 border border-amber-900/60 shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 text-stone-100 flex flex-col justify-between overflow-hidden backdrop-blur-xl ring-1 ring-white/10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Row with Tabs matching reference Frame 00:15 */}
@@ -102,14 +102,15 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
 
             <button
               onClick={() => setLangHindi(!langHindi)}
-              className="px-2 py-0.5 rounded bg-stone-900 text-[10px] font-bold text-amber-400 border border-stone-800 hover:bg-stone-800 cursor-pointer"
+              className="min-h-[36px] min-w-[36px] px-2.5 py-1 rounded-lg bg-stone-900 text-xs font-bold text-amber-400 border border-stone-800 hover:bg-stone-800 cursor-pointer"
             >
               {langHindi ? 'हि' : 'EN'}
             </button>
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-full text-stone-400 hover:text-white bg-stone-900 hover:bg-stone-800 cursor-pointer"
+              aria-label="Close queue"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-stone-400 hover:text-white bg-stone-900 hover:bg-stone-800 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -179,20 +180,20 @@ export const QueueFloatingCard: React.FC<QueueFloatingCardProps> = ({
           })}
         </div>
 
-        {/* Bottom Bar matching reference Frame 00:15 */}
-        <div className="pt-3 border-t border-stone-800 flex items-center justify-between">
+        {/* Bottom Bar */}
+        <div className="pt-3 border-t border-stone-800 flex items-center justify-between gap-2">
           <button
             onClick={() => {
               onClose();
               onOpenShare();
             }}
-            className="flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+            className="min-h-[40px] flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>Share the bus (busdriver.wtf)</span>
           </button>
 
-          <span className="text-[10px] text-stone-500 font-mono">
+          <span className="hidden md:inline text-[10px] text-stone-500 font-mono">
             Press [Q] to close
           </span>
         </div>

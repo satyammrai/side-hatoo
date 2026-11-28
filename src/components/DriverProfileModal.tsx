@@ -27,13 +27,14 @@ export const DriverProfileModal: React.FC<DriverProfileModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-sm rounded-3xl bg-[#1e1510]/95 border border-amber-500/30 p-6 sm:p-7 text-stone-100 shadow-2xl overflow-hidden text-center"
+        className="relative w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#1e1510]/95 border border-amber-500/30 p-5 sm:p-7 text-stone-100 shadow-2xl text-center"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-stone-400 hover:text-white bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
+          aria-label="Close driver profile"
+          className="absolute top-3.5 right-3.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-stone-400 hover:text-white bg-black/40 hover:bg-black/60 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -73,12 +74,12 @@ export const DriverProfileModal: React.FC<DriverProfileModalProps> = ({
             I drive this bus across NH 48. Highway lover, road cruiser, and curator of the ultimate cassette beats.
           </p>
 
-          {/* Follow Instagram Button with actual requested URL */}
+          {/* Follow Instagram Button */}
           <a
             href="https://www.instagram.com/satya_raiii/"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full mt-4 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white shadow-lg hover:opacity-95 transition-all cursor-pointer ring-1 ring-white/20 hover:scale-[1.02]"
+            className="w-full min-h-[44px] mt-4 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white shadow-lg hover:opacity-95 transition-all cursor-pointer ring-1 ring-white/20 hover:scale-[1.02]"
           >
             <Instagram className="w-4 h-4" />
             <span>Follow @satya_raiii</span>
@@ -91,7 +92,7 @@ export const DriverProfileModal: React.FC<DriverProfileModalProps> = ({
               onPlayChai();
               onClose();
             }}
-            className="w-full mt-3 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-[#f59e0b] hover:bg-[#fbbf24] text-stone-950 shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-amber-300"
+            className="w-full min-h-[44px] mt-3 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-[#f59e0b] hover:bg-[#fbbf24] text-stone-950 shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-amber-300"
           >
             <Coffee className="w-4 h-4 fill-current" />
             <span>Chai for Driver Satya Rai</span>
@@ -105,7 +106,7 @@ export const DriverProfileModal: React.FC<DriverProfileModalProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => onSelectRole('drive')}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                   userRole === 'drive'
                     ? 'bg-amber-500 text-stone-950 shadow-md font-extrabold'
                     : 'bg-stone-900/80 text-stone-300 hover:text-white border border-stone-800'
@@ -115,7 +116,7 @@ export const DriverProfileModal: React.FC<DriverProfileModalProps> = ({
               </button>
               <button
                 onClick={() => onSelectRole('ride')}
-                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                   userRole === 'ride'
                     ? 'bg-amber-500 text-stone-950 shadow-md font-extrabold'
                     : 'bg-stone-900/80 text-stone-300 hover:text-white border border-stone-800'

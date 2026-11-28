@@ -77,9 +77,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
-        className="relative w-full max-w-md rounded-3xl bg-stone-900 border border-amber-500/30 shadow-2xl p-6 text-stone-100 overflow-hidden"
+        className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-stone-900 border border-amber-500/30 shadow-2xl p-5 sm:p-6 text-stone-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Glow Accent */}
@@ -88,7 +91,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         {/* Close button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-stone-400 hover:text-white bg-stone-800/80 hover:bg-stone-800 transition-colors cursor-pointer"
+          aria-label="Close share modal"
+          className="absolute top-3.5 right-3.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-stone-400 hover:text-white bg-stone-800/80 hover:bg-stone-800 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
